@@ -23,6 +23,18 @@ scripts/down.sh dev          # para, preservando volumes
 scripts/reset-dev.sh         # DESTRUTIVO: apaga banco e volumes locais
 ```
 
+### Banco de dados de desenvolvimento (DataGrip)
+
+No ambiente `dev`, o PostgreSQL fica publicado apenas em `127.0.0.1:5432` (`compose.dev.yaml`) e pode ser explorado por ferramentas como DataGrip, DBeaver ou `psql`:
+
+```bash
+scripts/db-credentials.sh    # host, porta, banco, usuário, senha e JDBC URL
+scripts/seed-dev.sh          # massa de teste com 10 contratos
+scripts/seed-dev.sh 1000     # massa do teste de desempenho (RNF-10)
+```
+
+O `seed-dev.sh` recria a massa a partir de `e2e/seed.sql` (remove antes somente os registros `seed*`/`Contrato de teste *`) e requer o administrador já criado pelo backend. A senha vem de `secrets/spring.datasource.password`, gerada por `scripts/init-env.sh`; o banco não é acessível fora de `127.0.0.1`.
+
 ### Execução local com Podman
 
 Quando não há Docker, mas há Podman, instale o provider de Compose em
