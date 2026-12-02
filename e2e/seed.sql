@@ -1,11 +1,23 @@
 -- Massa de dados para teste de backup (padrão: 10 contratos) e de desempenho (RNF-10: -v contratos=1000).
 -- Requer o backend já inicializado (migrações + administrador). Uso:
+--   scripts/seed-dev.sh [contratos]
 --   docker compose ... exec -T db psql -U cooperativa -d cooperativa -v contratos=1000 -f - < e2e/seed.sql
--- Não é idempotente: use scripts/reset-dev.sh para recomeçar. Senhas são hashes fictícios (ninguém faz login).
+-- Reexecutável: remove antes apenas a massa criada por este arquivo. Senhas são hashes fictícios (ninguém faz login).
 \if :{?contratos}
 \else
   \set contratos 10
 \endif
+
+-- Remove a massa anterior (somente registros criados por este seed).
+DELETE FROM despesa WHERE descricao LIKE 'Despesa de teste %';
+DELETE FROM pagamento WHERE contrato_id IN (SELECT id FROM contrato WHERE descricao LIKE 'Contrato de teste %');
+DELETE FROM contrato WHERE descricao LIKE 'Contrato de teste %';
+DELETE FROM cooperado WHERE matricula LIKE 'SEED-%';
+DELETE FROM cliente WHERE email_contato LIKE 'seedcli%';
+DELETE FROM refresh_token WHERE usuario_id IN (
+  SELECT id FROM usuario WHERE email LIKE 'seedmot%@seed.local' OR email LIKE 'seedcli%@seed.local'
+);
+DELETE FROM usuario WHERE email LIKE 'seedmot%@seed.local' OR email LIKE 'seedcli%@seed.local';
 
 INSERT INTO usuario (nome, email, senha_hash, papel, ativo, deve_trocar_senha, criado_em, atualizado_em)
 SELECT 'Motorista ' || g, 'seedmot' || g || '@seed.local', '{noop}invalido', 'MOTORISTA', true, false, now(), now()
@@ -31,7 +43,8 @@ INSERT INTO contrato (cooperado_id, cliente_id, descricao, valor_total, modalida
 SELECT co.id, cl.id, 'Contrato de teste ' || g, 12000.00, 'MENSAL', 12, 10, date '2026-01-01', 'PERCENTUAL', 10.00,
        CASE g % 10 WHEN 8 THEN 'ENCERRADO' WHEN 9 THEN 'CANCELADO' ELSE 'ATIVO' END,
        adm.id, adm.id, now(), now(), now()
-FROM generate_series(1, :contratos) g, adm
+FROM generate_series(1, :contratos) g
+CROSS JOIN adm
 JOIN co ON co.n = g % 20 JOIN cl ON cl.n = g % 50;
 
 -- 12 pagamentos por contrato. ENCERRADO: todos REPASSADO. CANCELADO: todos CANCELADO.
