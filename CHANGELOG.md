@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/gcc188-cooperativa/gcc188-infra/compare/gcc188-infra-v0.2.0...gcc188-infra-v0.3.0) (2026-12-03)
+
+
+### Features
+
+* banco de desenvolvimento, DataGrip e correções do e2e ([#29](https://github.com/gcc188-cooperativa/gcc188-infra/issues/29)) ([ccbe409](https://github.com/gcc188-cooperativa/gcc188-infra/commit/ccbe40912e99b43df655e43d1e64ffe0a7e16efe))
+
 ## [0.2.0](https://github.com/gcc188-cooperativa/gcc188-infra/compare/gcc188-infra-v0.1.0...gcc188-infra-v0.2.0) (2026-11-25)
 
 
