@@ -57,7 +57,7 @@ test('fluxo completo: do contrato ao repasse', async () => {
 
   // Concorrência otimista: PUT com versão antiga → 409 (D13) — contrato ATIVO não é editável (RN12)
   const put = await adm.enviar('put', `/contratos/${contrato.id}`, {
-    cooperando_id: cooperando.id, cliente_id: cliente.id, descricao: contrato.descricao,
+    cooperado_id: cooperado.id, cliente_id: cliente.id, descricao: contrato.descricao,
     valor_total: contrato.valor_total, modalidade: contrato.modalidade,
     num_parcelas: contrato.num_parcelas, dia_vencimento: contrato.dia_vencimento,
     data_inicio: contrato.data_inicio, data_fim: contrato.data_fim,
