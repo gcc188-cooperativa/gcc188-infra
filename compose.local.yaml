@@ -13,6 +13,9 @@ services:
     logging: *logging
   backend:
     logging: *logging
+    # `read_only` + bind de secrets exige que /run/secrets exista; tmpfs cria o ponto de montagem
+    # (o crun do Podman não cria o diretório dentro do overlay somente-leitura).
+    tmpfs: [/tmp, /run/secrets]
     build:
       context: ../gcc188-backend
       dockerfile: Dockerfile.local
