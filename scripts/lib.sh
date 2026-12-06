@@ -12,8 +12,9 @@ compose_for() {
     COMPOSE=(podman compose --env-file versions.env --env-file .env -f compose.yaml)
   fi
   case "$env" in
-    dev|ci) COMPOSE+=(-f compose.dev.yaml) ;;
-    prod)   COMPOSE+=(-f compose.prod.yaml) ;;
+    dev) COMPOSE+=(-f compose.dev.yaml) ;;
+    ci)  COMPOSE+=(-f compose.dev.yaml -f compose.ci.yaml) ;;
+    prod) COMPOSE+=(-f compose.prod.yaml) ;;
     *) echo "Ambiente inválido: $env (use dev, prod ou ci)" >&2; exit 1 ;;
   esac
 }

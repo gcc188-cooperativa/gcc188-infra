@@ -8,6 +8,9 @@ certs/
 # Dependências de tooling Node
 node_modules/
 
+# Fonte externo baixado pelo CI (front ainda não publica imagem)
+.ci/
+
 # Artefatos de testes E2E/performance
 e2e/playwright-report/
 e2e/test-results/

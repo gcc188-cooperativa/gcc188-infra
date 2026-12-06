@@ -4,15 +4,27 @@ x-logging: &logging
   driver: json-file
   options: { max-size: "20m", max-file: "5" }
 
+# No Podman rootless os contêineres do Compose são criados pela API compatível com Docker.
+# Se o serviço do Podman herda um oom_score_adj > 0 (ex.: 200 em user@.service), o valor 0
+# enviado pelo Compose é substituído pelo valor do serviço, e o `podman exec` falha ao tentar
+# reduzi-lo ("crun: write to /proc/self/oom_score_adj: Permission denied"). Healthchecks e o
+# `compose exec` do up-local.sh dependem de exec; declarar o valor explicitamente evita a falha.
+x-oom: &oom
+  oom_score_adj: 200
+
 services:
   proxy:
     logging: *logging
+    <<: *oom
   db:
     logging: *logging
+    <<: *oom
   backup:
     logging: *logging
+    <<: *oom
   backend:
     logging: *logging
+    <<: *oom
     # `read_only` + bind de secrets exige que /run/secrets exista; tmpfs cria o ponto de montagem
     # (o crun do Podman não cria o diretório dentro do overlay somente-leitura).
     tmpfs: [/tmp, /run/secrets]
@@ -33,6 +45,7 @@ services:
 
   front:
     logging: *logging
+    <<: *oom
     build:
       context: ../gcc188-front
     pull_policy: build
