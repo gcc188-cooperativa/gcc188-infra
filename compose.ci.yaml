@@ -1,0 +1,10 @@
+# Sobreposição exclusiva do CI. O front ainda não publica imagem no GHCR, então o
+# workflow baixa o fonte da tag indicada em versions.env (FRONT_VERSION) e constrói
+# a imagem aqui. O backend continua sendo a imagem publicada e fixada em versions.env.
+services:
+  front:
+    image: cooperativa-front:ci
+    build:
+      context: ${FRONT_BUILD_CONTEXT:-./.ci/gcc188-front}
+      dockerfile: Dockerfile
+    pull_policy: build

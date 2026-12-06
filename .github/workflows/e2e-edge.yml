@@ -1,7 +1,7 @@
 name: e2e-edge
 on:
-  # Agendamento diário suspenso até o marco M0: exige imagens `edge` de backend/front
-  # publicadas no GHCR (BACKEND_VERSION/FRONT_VERSION em versions.env). Reativar com releases fixas.
+  # Agendamento diário suspenso até o marco M0. O front vem do fonte de develop;
+  # o backend ainda exige a imagem `edge` publicada no GHCR. Reativar com releases fixas.
   # schedule:
   #   - cron: '0 6 * * *'
   workflow_dispatch:
