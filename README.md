@@ -52,7 +52,7 @@ do Podman funcional mesmo após reboot da sessão. O build do front usa o `Docke
 continua usando `gcc188-backend/Dockerfile.local`, pois a imagem publicada é gerada via Paketo
 (`bootBuildImage`) e não há Dockerfile de produção no repositório da API.
 
-Sem instalar Java nem Node (RNF-15). As imagens vêm de `ghcr.io/<GHCR_OWNER>/gcc188-{backend,front}` nas versões de `versions.env` (`edge` é provisório até existirem releases; fixe `X.Y.Z` no marco M0). Para imagens privadas: `docker login ghcr.io`.
+Sem instalar Java nem Node (RNF-15). O backend vem de `ghcr.io/<GHCR_OWNER>/gcc188-backend` na versão de `versions.env`. Como o `gcc188-front` ainda não publica imagem no GHCR, o CI baixa o fonte da tag `FRONT_VERSION` e constrói o front localmente (`compose.ci.yaml`); o ambiente local faz o mesmo via `compose.local.yaml`. Para imagens privadas: `docker login ghcr.io`.
 
 ## Estrutura
 
@@ -115,14 +115,14 @@ A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeir
 
 ## CI
 
-- **PR:** `lint` (yamllint, hadolint, shellcheck, `docker compose config` nos 3 ambientes, Trivy), `e2e` com as versões de `versions.env`, `backup` (CA-13), `governance` (título e _commits_).
-- **Agendado (diário):** `e2e-edge` com as imagens `edge` de `develop` dos repositórios de aplicação.
+- **PR:** `lint` (yamllint, hadolint, shellcheck, `docker compose config` nos 3 ambientes, Trivy), `e2e` com o backend de `versions.env` e o front construído do fonte na tag `FRONT_VERSION`, `backup` (CA-13), `governance` (título e _commits_).
+- **Manual:** `e2e-edge` usa `develop` do `gcc188-front` (o backend usa a imagem `edge`) para testar o estado mais recente das aplicações.
 - **Antes de cada release:** `perf` roda no PR de release do Release Please (ou manualmente).
-- **Versão:** Release Please cria a tag `vX.Y.Z` e o `CHANGELOG.md`. Modelo de ramos: _trunk-based_ protegido (D04) — `master`, ramos curtos `feat/*` e `fix/*`, PR com revisão e verificações obrigatórias, _squash merge_. Commits: `tipo(escopo): descrição` (escopos em `commitlint.config.cjs`).
+- **Versão:** Release Please cria a tag `vX.Y.Z` e o `CHANGELOG.md`. Modelo de ramos: Git Flow — `develop` integra as mudanças, `master` recebe o PR de integração e as tags de release; ramos curtos `feat/*`, `fix/*` e `docs/*`, PR com revisão e verificações obrigatórias, _squash merge_. Commits: `tipo(escopo): descrição` (escopos em `commitlint.config.cjs`).
 
 ## Regras de uso do Git (tarefa #21)
 
-- **Ramos:** _trunk-based_ protegido (D04) — `master` + ramos curtos `feat/*`, `fix/*` e `docs/*` (até 2 dias úteis), PR com revisão e verificações obrigatórias, _squash merge_. Release Please cria a tag `vX.Y.Z`.
+- **Ramos:** Git Flow — `develop` como integração e `master` como linha de release; ramos curtos `feat/*`, `fix/*` e `docs/*` (até 2 dias úteis), PR com revisão e verificações obrigatórias, _squash merge_. Release Please cria a tag `vX.Y.Z` em `master`.
 - **Commits:** _Conventional Commits_ `tipo(escopo): descrição (RF/RNF-xxx)`; escopos válidos em `commitlint.config.cjs` (`proxy`, `front`, `backend`, `db`, `backup`, `compose`, `e2e`, `perf`, `observabilidade`, `scripts`, `versoes`, `ci`, `deps`, `docs`). Ex.: `fix(proxy): corrigir CSP (RNF-19)`. Referência sugerida na tarefa: [iuricode/padrões-de-commits](https://github.com/iuricode/padroes-de-commits); adotamos Conventional Commits em vez disso por compatibilidade com commitlint, Release Please e geração automática de changelog.
 - **Pastas:** Compose, `caddy/`, `backup/`, `observability/`, `e2e/`, `scripts/` e `docs/runbook.md` ficam aqui; a documentação de requisitos e design fica em `gcc188-docs`. `secrets/`, `certs/` e `.env` nunca são versionados.
 - **`.gitignore`:** ignora artefatos locais, segredos e saídas de teste para evitar vazamento e ruído no repositório.
