@@ -9,7 +9,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1, // os testes compartilham o banco e criam usuários com e-mails únicos
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
+  use: { baseURL, ignoreHTTPSErrors: true, trace: 'on-first-retry' },
   projects: [
     { name: 'api', testMatch: /.*\.api\.spec\.ts/ },
     { name: 'ui', testMatch: /.*\.ui\.spec\.ts/ },
