@@ -90,7 +90,7 @@ Estes pontos precisam ser cumpridos pelos repositórios `gcc188-backend` e `gcc1
 
 - **backend:** porta 8080 (API) e 8081 (Actuator, `management.server.port`); imagem com `BP_HEALTH_CHECKER_ENABLED=true` (binário `thc`, usado no _healthcheck_ via `THC_PORT`/`THC_PATH`); lê secrets de `/run/secrets/` por `spring.config.import=optional:configtree:/run/secrets/` com os arquivos `spring.datasource.username`, `spring.datasource.password`, `app.auth.jwt-secret`, `app.bootstrap.admin.email`, `app.bootstrap.admin.password`; variáveis `SPRING_DATASOURCE_URL`, `APP_AUTH_COOKIE_SECURE`, `APP_TIMEZONE`; sistema de arquivos somente leitura (usa `/tmp`); aplica Flyway no _boot_; _logs_ JSON na saída padrão.
 - **front:** Nginx sem privilégios na **8080** servindo estáticos, `GET /healthz` e retorno a `index.html`; compatível com `read_only` + `/tmp` gravável.
-- **UI sob teste (Playwright):** campos rotulados "E-mail" e "Senha", botão "Entrar", rota `/login`, link de menu "Usuários" para o administrador. Ajuste `e2e/tests/sessao.ui.spec.ts` se o front adotar outros textos.
+- **UI sob teste (Playwright):** campos rotulados "E-mail" e "Senha", botão "Entrar", rota `/login`, link de menu "Usuários" para o administrador. Ajuste `e2e/tests/sessao.ui.spec.ts` e `e2e/tests/rfweb.ui.spec.ts` se o front adotar outros textos.
 
 ## Testes
 
@@ -110,6 +110,7 @@ A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeir
 | `seguranca.api.spec.ts` | CA-11 (CSRF), CA-12 (reuso de _refresh_), CA-15, atributos dos _cookies_, 401 e mensagem única de login, cabeçalhos e Actuator não exposto |
 | `fluxo.api.spec.ts` | contrato → aprovação → baixa → repasse; CA-01 a CA-07 (parcial), matriz de papéis, concorrência |
 | `sessao.ui.spec.ts` | exibição do _login_ em rotas protegidas, entrada, CA-10 |
+| `rfweb.ui.spec.ts` | RF-WEB-03/04/05/06/07/10/11: listagens, filtros e paginação; validação junto ao campo; detalhe e transições do contrato; baixa e repasse; despesas; confirmações; consulta do cliente |
 | `backup-test.sh` | CA-13, RN05 sobre o dump restaurado |
 | `k6/perf.js` | RNF-10: p95 de listagens 800 ms, comandos 1 s, relatórios 2 s, massa de 1.000/12.000/5.000 |
 
