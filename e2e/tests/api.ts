@@ -1,8 +1,22 @@
+import { readFileSync } from 'node:fs';
 import { request, expect, type APIRequestContext } from '@playwright/test';
 
+/**
+ * Lê um segredo de `../secrets/` (criado por `scripts/init-env.sh`/`scripts/up-local.sh`).
+ * Serve de padrão para rodar a suíte sem exportar `E2E_ADMIN_*` manualmente.
+ */
+function segredo(nome: string): string {
+  try {
+    return readFileSync(new URL(`../../secrets/${nome}`, import.meta.url), 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
 export const BASE = process.env.E2E_BASE_URL ?? 'https://localhost:8443';
-export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? 'admin@cooperativa.local';
-export const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? '';
+export const ADMIN_EMAIL =
+  process.env.E2E_ADMIN_EMAIL || segredo('app.bootstrap.admin.email') || 'admin@cooperativa.local';
+export const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || segredo('app.bootstrap.admin.password');
 export const SENHA = 'senha-forte-e2e-2026';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -44,7 +58,7 @@ export class Sessao {
 }
 
 export async function admin() {
-  if (!ADMIN_PASSWORD) throw new Error('Defina E2E_ADMIN_PASSWORD (conteúdo de secrets/app.bootstrap.admin.password)');
+  if (!ADMIN_PASSWORD) throw new Error('Defina E2E_ADMIN_PASSWORD ou crie secrets/app.bootstrap.admin.password');
   // Regime normal: a senha já foi trocada para SENHA. Tenta-a primeiro para não acumular falhas de login
   // (5 falhas bloqueiam a conta por 15 min); só no primeiro uso cai para a senha inicial.
   const s = await Sessao.nova();
