@@ -6,6 +6,10 @@ source "$(dirname "$0")/lib.sh"
 
 ADMIN_EMAIL='admin@teste.com'
 ADMIN_PASSWORD='admin'
+# Hash bcrypt (custo 12) de ADMIN_PASSWORD. O bootstrap do backend só cria o administrador no
+# primeiro boot, então um banco já existente mantém a senha antiga; o UPDATE abaixo realinha
+# a credencial local com a documentada. Mantenha este hash em sincronia com ADMIN_PASSWORD.
+ADMIN_SENHA_HASH='{bcrypt}$2y$12$KurKHn.P7zlaDY1Qcdpaeeo8VdYpXZ64AOMuZgX9tWpzCQba/NjYC'
 
 "$ROOT/scripts/init-env.sh"
 "$ROOT/scripts/mkcert.sh"
@@ -55,11 +59,12 @@ COMPOSE=(podman compose --env-file versions.env --env-file .env \
   -f compose.yaml -f compose.dev.yaml -f compose.local.yaml)
 "${COMPOSE[@]}" up -d --build --wait --wait-timeout 600
 
-# O administrador inicial nasce com troca de senha obrigatória; libera o acesso direto neste ambiente local.
+# O administrador inicial nasce com troca de senha obrigatória; libera o acesso direto neste ambiente local
+# e garante a credencial documentada mesmo quando o banco já existia com outra senha.
 "${COMPOSE[@]}" exec -T \
   -e PGPASSWORD="$(cat secrets/spring.datasource.password)" db \
   psql -U "$(cat secrets/spring.datasource.username)" -d "${DB_NAME:-cooperativa}" \
-  -c "UPDATE usuario SET email = '$ADMIN_EMAIL', deve_trocar_senha = false WHERE email IN ('admin', '$ADMIN_EMAIL')" >/dev/null
+  -c "UPDATE usuario SET email = '$ADMIN_EMAIL', senha_hash = '$ADMIN_SENHA_HASH', deve_trocar_senha = false, falhas_login = 0, bloqueado_ate = NULL WHERE email IN ('admin', '$ADMIN_EMAIL')" >/dev/null
 
 "${COMPOSE[@]}" ps
 echo "Acesse: https://localhost:8443"
