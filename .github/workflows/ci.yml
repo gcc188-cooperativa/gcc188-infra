@@ -14,7 +14,7 @@ jobs:
     name: yamllint, hadolint, shellcheck, compose config, Trivy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: pip install yamllint && yamllint .
       - uses: hadolint/hadolint-action@v3.1.0
         with: { dockerfile: backup/Dockerfile }
