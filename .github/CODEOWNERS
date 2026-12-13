@@ -1,0 +1,3 @@
+# Revisores padrão da infraestrutura (D05): toda mudança em compose, Caddy,
+# backup, observabilidade, e2e ou versions.env pede revisão do mantenedor.
+* @ArthurValadaresUFLA
