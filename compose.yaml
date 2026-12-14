@@ -77,7 +77,9 @@ services:
       resources:
         limits: { cpus: "${BACKEND_CPUS:-1.0}", memory: "${BACKEND_MEM:-1g}" }
     healthcheck:
-      test: ["CMD", "thc"]
+      # O thc vive em /layers/.../thc/bin; o PATH da imagem não é aplicado ao
+      # healthcheck do Compose, então usamos o symlink absoluto criado pelo buildpack.
+      test: ["CMD", "/workspace/health-check"]
       interval: 10s
       timeout: 5s
       retries: 12
