@@ -77,7 +77,9 @@ services:
       resources:
         limits: { cpus: "${BACKEND_CPUS:-1.0}", memory: "${BACKEND_MEM:-1g}" }
     healthcheck:
-      test: ["CMD", "thc"]
+      # O thc vive em /layers/.../thc/bin; o PATH da imagem não é aplicado ao
+      # healthcheck do Compose, então usamos o symlink absoluto criado pelo buildpack.
+      test: ["CMD", "/workspace/health-check"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -159,7 +161,7 @@ services:
   # ---- Observabilidade opcional (perfil observability; D15) ----
   loki:
     profiles: [observability]
-    image: grafana/loki:3.3.2
+    image: grafana/loki:3.7.11
     command: ["-config.file=/etc/loki/config.yaml"]
     volumes:
       - ./observability/loki-config.yaml:/etc/loki/config.yaml:ro
@@ -169,7 +171,7 @@ services:
 
   alloy:
     profiles: [observability]
-    image: grafana/alloy:v1.5.1
+    image: grafana/alloy:v1.22.0
     command: ["run", "/etc/alloy/config.alloy"]
     volumes:
       - ./observability/config.alloy:/etc/alloy/config.alloy:ro
@@ -180,7 +182,7 @@ services:
 
   grafana:
     profiles: [observability]
-    image: grafana/grafana:11.4.0
+    image: grafana/grafana:13.3.2
     environment:
       GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana.admin.password

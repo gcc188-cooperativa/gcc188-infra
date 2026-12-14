@@ -1,0 +1,36 @@
+name: Baixar o fonte do front
+description: Baixa o gcc188-front na tag vX.Y.Z correspondente a FRONT_VERSION (ou em develop, no modo edge) para o CI construir a imagem.
+inputs:
+  edge:
+    description: Usa a branch develop do front (teste edge).
+    required: false
+    default: 'false'
+outputs:
+  ref:
+    description: Referência do gcc188-front usada no build.
+    value: ${{ steps.ref.outputs.ref }}
+runs:
+  using: composite
+  steps:
+    - id: ref
+      shell: bash
+      run: |
+        ref="$(sed -n 's/^FRONT_VERSION=//p' versions.env)"
+        if [ "${{ inputs.edge }}" = 'true' ]; then
+          ref=develop
+        elif [ -n "$ref" ] && [[ "$ref" != v* ]]; then
+          # versions.env usa a tag da imagem (0.3.0); a tag Git leva o prefixo v.
+          ref="v$ref"
+        fi
+        if [ -z "$ref" ]; then
+          echo 'FRONT_VERSION não definido em versions.env' >&2
+          exit 1
+        fi
+        echo "ref=$ref" >> "$GITHUB_OUTPUT"
+    - uses: actions/checkout@v4
+      with:
+        repository: gcc188-cooperativa/gcc188-front
+        ref: ${{ steps.ref.outputs.ref }}
+        path: .ci/gcc188-front
+        fetch-depth: 1
+        persist-credentials: false

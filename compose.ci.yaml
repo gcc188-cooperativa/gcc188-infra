@@ -1,0 +1,10 @@
+# Sobreposição exclusiva do CI. O front publica imagem no GHCR; o e2e ainda baixa o
+# fonte da tag vX.Y.Z para construir a imagem localmente e validar o Dockerfile.
+# O backend usa a imagem publicada e fixada em versions.env.
+services:
+  front:
+    image: cooperativa-front:ci
+    build:
+      context: ${FRONT_BUILD_CONTEXT:-./.ci/gcc188-front}
+      dockerfile: Dockerfile
+    pull_policy: build

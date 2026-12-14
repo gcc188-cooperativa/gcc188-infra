@@ -52,7 +52,7 @@ do Podman funcional mesmo após reboot da sessão. O build do front usa o `Docke
 continua usando `gcc188-backend/Dockerfile.local`, pois a imagem publicada é gerada via Paketo
 (`bootBuildImage`) e não há Dockerfile de produção no repositório da API.
 
-Sem instalar Java nem Node (RNF-15). As imagens vêm de `ghcr.io/<GHCR_OWNER>/gcc188-{backend,front}` nas versões de `versions.env` (`edge` é provisório até existirem releases; fixe `X.Y.Z` no marco M0). Para imagens privadas: `docker login ghcr.io`.
+Sem instalar Java nem Node (RNF-15). O backend e o front vêm das imagens publicadas no GHCR nas versões de `versions.env`. Enquanto a versão fixada do front ainda não tiver imagem publicada, o CI baixa o fonte da tag `FRONT_VERSION` e constrói o front localmente (`compose.ci.yaml`); o ambiente local faz o mesmo via `compose.local.yaml`. Para imagens privadas: `docker login ghcr.io`.
 
 ## Estrutura
 
@@ -90,7 +90,7 @@ Estes pontos precisam ser cumpridos pelos repositórios `gcc188-backend` e `gcc1
 
 - **backend:** porta 8080 (API) e 8081 (Actuator, `management.server.port`); imagem com `BP_HEALTH_CHECKER_ENABLED=true` (binário `thc`, usado no _healthcheck_ via `THC_PORT`/`THC_PATH`); lê secrets de `/run/secrets/` por `spring.config.import=optional:configtree:/run/secrets/` com os arquivos `spring.datasource.username`, `spring.datasource.password`, `app.auth.jwt-secret`, `app.bootstrap.admin.email`, `app.bootstrap.admin.password`; variáveis `SPRING_DATASOURCE_URL`, `APP_AUTH_COOKIE_SECURE`, `APP_TIMEZONE`; sistema de arquivos somente leitura (usa `/tmp`); aplica Flyway no _boot_; _logs_ JSON na saída padrão.
 - **front:** Nginx sem privilégios na **8080** servindo estáticos, `GET /healthz` e retorno a `index.html`; compatível com `read_only` + `/tmp` gravável.
-- **UI sob teste (Playwright):** campos rotulados "E-mail" e "Senha", botão "Entrar", rota `/login`, link de menu "Usuários" para o administrador. Ajuste `e2e/tests/sessao.ui.spec.ts` se o front adotar outros textos.
+- **UI sob teste (Playwright):** campos rotulados "E-mail" e "Senha", botão "Entrar", rota `/login`, link de menu "Usuários" para o administrador. Ajuste `e2e/tests/sessao.ui.spec.ts` e `e2e/tests/rfweb.ui.spec.ts` se o front adotar outros textos.
 
 ## Testes
 
@@ -110,19 +110,20 @@ A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeir
 | `seguranca.api.spec.ts` | CA-11 (CSRF), CA-12 (reuso de _refresh_), CA-15, atributos dos _cookies_, 401 e mensagem única de login, cabeçalhos e Actuator não exposto |
 | `fluxo.api.spec.ts` | contrato → aprovação → baixa → repasse; CA-01 a CA-07 (parcial), matriz de papéis, concorrência |
 | `sessao.ui.spec.ts` | exibição do _login_ em rotas protegidas, entrada, CA-10 |
+| `rfweb.ui.spec.ts` | RF-WEB-03/04/05/06/07/10/11: listagens, filtros e paginação; validação junto ao campo; detalhe e transições do contrato; baixa e repasse; despesas; confirmações; consulta do cliente |
 | `backup-test.sh` | CA-13, RN05 sobre o dump restaurado |
 | `k6/perf.js` | RNF-10: p95 de listagens 800 ms, comandos 1 s, relatórios 2 s, massa de 1.000/12.000/5.000 |
 
 ## CI
 
-- **PR:** `lint` (yamllint, hadolint, shellcheck, `docker compose config` nos 3 ambientes, Trivy), `e2e` com as versões de `versions.env`, `backup` (CA-13), `governance` (título e _commits_).
-- **Agendado (diário):** `e2e-edge` com as imagens `edge` de `develop` dos repositórios de aplicação.
+- **PR:** `lint` (yamllint, hadolint, shellcheck, `docker compose config` nos 3 ambientes, Trivy, gate de `versions.env`), `e2e` com o backend de `versions.env` e o front da imagem/tag `FRONT_VERSION` (ou construído do fonte enquanto a imagem não existir), `backup` (CA-13), `governance` (título e _commits_).
+- **Manual:** `e2e-edge` usa `develop` do `gcc188-front` (o backend usa a imagem `edge`) para testar o estado mais recente das aplicações.
 - **Antes de cada release:** `perf` roda no PR de release do Release Please (ou manualmente).
-- **Versão:** Release Please cria a tag `vX.Y.Z` e o `CHANGELOG.md`. Modelo de ramos: _trunk-based_ protegido (D04) — `master`, ramos curtos `feat/*` e `fix/*`, PR com revisão e verificações obrigatórias, _squash merge_. Commits: `tipo(escopo): descrição` (escopos em `commitlint.config.cjs`).
+- **Versão:** Release Please cria a tag `vX.Y.Z` e o `CHANGELOG.md`. Modelo de ramos: _trunk-based_ protegido — um único ramo de longa vida, `master`, com ramos curtos `feat/*`, `fix/*`, `docs/*`, `chore/*`, `ci/*`, `test/*` e `hotfix/*`, PR com revisão e verificações obrigatórias, _squash merge_. Commits: `tipo(escopo): descrição` (escopos em `commitlint.config.cjs`).
 
 ## Regras de uso do Git (tarefa #21)
 
-- **Ramos:** _trunk-based_ protegido (D04) — `master` + ramos curtos `feat/*`, `fix/*` e `docs/*` (até 2 dias úteis), PR com revisão e verificações obrigatórias, _squash merge_. Release Please cria a tag `vX.Y.Z`.
+- **Ramos:** _trunk-based_ protegido — `master` como único ramo de longa vida; ramos curtos `feat/*`, `fix/*`, `docs/*`, `chore/*`, `ci/*`, `test/*` e `hotfix/*` (até 2 dias úteis), PR com revisão e verificações obrigatórias, _squash merge_. Release Please cria a tag `vX.Y.Z` em `master`.
 - **Commits:** _Conventional Commits_ `tipo(escopo): descrição (RF/RNF-xxx)`; escopos válidos em `commitlint.config.cjs` (`proxy`, `front`, `backend`, `db`, `backup`, `compose`, `e2e`, `perf`, `observabilidade`, `scripts`, `versoes`, `ci`, `deps`, `docs`). Ex.: `fix(proxy): corrigir CSP (RNF-19)`. Referência sugerida na tarefa: [iuricode/padrões-de-commits](https://github.com/iuricode/padroes-de-commits); adotamos Conventional Commits em vez disso por compatibilidade com commitlint, Release Please e geração automática de changelog.
 - **Pastas:** Compose, `caddy/`, `backup/`, `observability/`, `e2e/`, `scripts/` e `docs/runbook.md` ficam aqui; a documentação de requisitos e design fica em `gcc188-docs`. `secrets/`, `certs/` e `.env` nunca são versionados.
 - **`.gitignore`:** ignora artefatos locais, segredos e saídas de teste para evitar vazamento e ruído no repositório.

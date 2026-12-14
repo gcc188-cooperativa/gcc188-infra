@@ -6,10 +6,19 @@ on:
     branches: [master]
 permissions: { contents: write, pull-requests: write }
 jobs:
-  release-please:
+  gate:
+    name: Gate de versions.env
     runs-on: ubuntu-latest
     steps:
-      - uses: googleapis/release-please-action@v4
+      - uses: actions/checkout@v4
+      - name: Validar versões fixas
+        run: scripts/check-versions.sh
+
+  release-please:
+    needs: gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
