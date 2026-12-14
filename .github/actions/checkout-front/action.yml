@@ -1,5 +1,5 @@
 name: Baixar o fonte do front
-description: Baixa o gcc188-front na tag de versions.env (ou em develop, no modo edge) para o CI construir a imagem.
+description: Baixa o gcc188-front na tag vX.Y.Z correspondente a FRONT_VERSION (ou em develop, no modo edge) para o CI construir a imagem.
 inputs:
   edge:
     description: Usa a branch develop do front (teste edge).
@@ -18,6 +18,9 @@ runs:
         ref="$(sed -n 's/^FRONT_VERSION=//p' versions.env)"
         if [ "${{ inputs.edge }}" = 'true' ]; then
           ref=develop
+        elif [ -n "$ref" ] && [[ "$ref" != v* ]]; then
+          # versions.env usa a tag da imagem (0.3.0); a tag Git leva o prefixo v.
+          ref="v$ref"
         fi
         if [ -z "$ref" ]; then
           echo 'FRONT_VERSION não definido em versions.env' >&2

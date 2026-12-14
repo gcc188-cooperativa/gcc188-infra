@@ -1,7 +1,6 @@
-# Sobreposição exclusiva do CI. O front publica imagem no GHCR, mas enquanto a versão
-# fixada em versions.env (FRONT_VERSION) não tiver imagem, o workflow baixa o fonte
-# dessa tag e constrói a imagem aqui. O backend continua sendo a imagem publicada e
-# fixada em versions.env.
+# Sobreposição exclusiva do CI. O front publica imagem no GHCR; o e2e ainda baixa o
+# fonte da tag vX.Y.Z para construir a imagem localmente e validar o Dockerfile.
+# O backend usa a imagem publicada e fixada em versions.env.
 services:
   front:
     image: cooperativa-front:ci
