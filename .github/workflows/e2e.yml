@@ -1,6 +1,6 @@
 # Teste ponta a ponta e teste de backup do sistema integrado. Reutilizável.
 # edge=false: backend de versions.env e front construído da tag FRONT_VERSION.
-# edge=true: backend `edge` e front construído de develop (execução manual).
+# edge=true: backend `edge` e front construído de develop (execução agendada/manual).
 name: e2e
 on:
   workflow_call:

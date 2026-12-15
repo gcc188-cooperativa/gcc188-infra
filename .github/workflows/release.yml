@@ -12,6 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Validar versões fixas
+        env:
+          CHECK_VERSIONS_STRICT_IMAGES: 'true'
         run: scripts/check-versions.sh
 
   release-please:
