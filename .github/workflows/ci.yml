@@ -22,6 +22,9 @@ jobs:
       - name: Gate de versions.env
         run: scripts/check-versions.sh
       - name: docker compose config
+        env:
+          # O secret de build do front lê esta variável; o config não a utiliza.
+          NODE_AUTH_TOKEN: unused
         run: |
           cp .env.example .env
           docker compose --env-file versions.env --env-file .env -f compose.yaml config -q
