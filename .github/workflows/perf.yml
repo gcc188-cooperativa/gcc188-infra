@@ -5,6 +5,9 @@ on:
   workflow_call:
   workflow_dispatch:
 permissions: { contents: read, packages: read }
+env:
+  # Build do front no CI usa o pacote do contrato no GitHub Packages.
+  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 jobs:
   k6:
     runs-on: ubuntu-latest

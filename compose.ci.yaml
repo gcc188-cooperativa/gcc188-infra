@@ -7,4 +7,10 @@ services:
     build:
       context: ${FRONT_BUILD_CONTEXT:-./.ci/gcc188-front}
       dockerfile: Dockerfile
+      secrets:
+        - npm_token
     pull_policy: build
+secrets:
+  # O Dockerfile do front lê o pacote do contrato no GitHub Packages, que exige token.
+  npm_token:
+    environment: NODE_AUTH_TOKEN

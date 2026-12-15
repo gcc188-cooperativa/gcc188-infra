@@ -6,6 +6,9 @@ on:
   workflow_call:
     inputs:
       edge: { type: boolean, default: false }
+env:
+  # Build do front no CI usa o pacote do contrato no GitHub Packages.
+  NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 jobs:
   e2e:
     name: Playwright (CA-08 a CA-12, CA-15)
