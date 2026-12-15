@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.4.0...v0.4.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **release:** anotar VERSION para o Release Please ([#38](https://github.com/gcc188-cooperativa/gcc188-infra/issues/38)) ([3006130](https://github.com/gcc188-cooperativa/gcc188-infra/commit/3006130427772b6e2503a8383045ccf6dd0abe7e))
+
 ## [0.4.0](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.3.0...v0.4.0) (2026-12-14)
 
 
