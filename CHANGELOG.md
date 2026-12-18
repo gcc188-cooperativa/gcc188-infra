@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.4.1...v0.4.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **versoes:** tornar gate de imagens estrito e agendar e2e-edge ([#42](https://github.com/gcc188-cooperativa/gcc188-infra/issues/42)) ([a7f34aa](https://github.com/gcc188-cooperativa/gcc188-infra/commit/a7f34aa7ec4b57d05e0587f36d830e82951dbe70))
+
 ## [0.4.1](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.4.0...v0.4.1) (2026-12-14)
 
 
