@@ -52,7 +52,7 @@ do Podman funcional mesmo após reboot da sessão. O build do front usa o `Docke
 continua usando `gcc188-backend/Dockerfile.local`, pois a imagem publicada é gerada via Paketo
 (`bootBuildImage`) e não há Dockerfile de produção no repositório da API.
 
-Sem instalar Java nem Node (RNF-15). O backend e o front vêm das imagens publicadas no GHCR nas versões de `versions.env`. Enquanto a versão fixada do front ainda não tiver imagem publicada, o CI baixa o fonte da tag `FRONT_VERSION` e constrói o front localmente (`compose.ci.yaml`); o ambiente local faz o mesmo via `compose.local.yaml`. Para imagens privadas: `docker login ghcr.io`.
+Sem instalar Java nem Node (RNF-15). O backend e o front vêm das imagens publicadas no GHCR nas versões de `versions.env`, que são públicas. O CI baixa o fonte da tag `FRONT_VERSION` e constrói o front localmente (`compose.ci.yaml`) para validar o `Dockerfile` do front; o ambiente local de desenvolvimento também constrói o front via `compose.local.yaml`. Para imagens privadas: `docker login ghcr.io`.
 
 ## Estrutura
 
@@ -116,8 +116,8 @@ A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeir
 
 ## CI
 
-- **PR:** `lint` (yamllint, hadolint, shellcheck, `docker compose config` nos 3 ambientes, Trivy, gate de `versions.env`), `e2e` com o backend de `versions.env` e o front da imagem/tag `FRONT_VERSION` (ou construído do fonte enquanto a imagem não existir), `backup` (CA-13), `governance` (título e _commits_).
-- **Manual:** `e2e-edge` usa `develop` do `gcc188-front` (o backend usa a imagem `edge`) para testar o estado mais recente das aplicações.
+- **PR:** `lint` (yamllint, hadolint, shellcheck, `docker compose config` nos 3 ambientes, Trivy, gate estrito de `versions.env`), `e2e` com o backend de `versions.env` e o front construído do fonte da tag `FRONT_VERSION`, `backup` (CA-13), `governance` (título e _commits_).
+- **Agendado/manual:** `e2e-edge` roda diariamente com a imagem `edge` do backend e o `develop` do `gcc188-front` para testar o estado mais recente das aplicações.
 - **Antes de cada release:** `perf` roda no PR de release do Release Please (ou manualmente).
 - **Versão:** Release Please cria a tag `vX.Y.Z` e o `CHANGELOG.md`. Modelo de ramos: _trunk-based_ protegido — um único ramo de longa vida, `master`, com ramos curtos `feat/*`, `fix/*`, `docs/*`, `chore/*`, `ci/*`, `test/*` e `hotfix/*`, PR com revisão e verificações obrigatórias, _squash merge_. Commits: `tipo(escopo): descrição` (escopos em `commitlint.config.cjs`).
 

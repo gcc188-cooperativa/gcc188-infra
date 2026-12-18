@@ -2,18 +2,18 @@
 # Gate de versões (D5/D6): uma tag deste repositório só representa "um sistema que
 # funciona" se versions.env fixar tags publicadas, e não flutuantes como `edge`.
 #
-# Bloqueante nesta fase:
+# Bloqueante:
 #   - BACKEND_VERSION ou FRONT_VERSION vazio;
-#   - BACKEND_VERSION ou FRONT_VERSION em tag flutuante (edge, latest, branch).
-# Aviso nesta fase (vira bloqueante em S-I4 com as imagens publicadas):
-#   - existência das imagens no GHCR. Para tornar bloqueante já:
-#       CHECK_VERSIONS_STRICT_IMAGES=true scripts/check-versions.sh
+#   - BACKEND_VERSION ou FRONT_VERSION em tag flutuante (edge, latest, branch);
+#   - existência das imagens no GHCR (as imagens publicadas são públicas).
+# Para conferir apenas as versões, sem consultar o GHCR (uso local pontual):
+#   CHECK_VERSIONS_STRICT_IMAGES=false scripts/check-versions.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 VERSIONS_FILE="${VERSIONS_FILE:-versions.env}"
-STRICT_IMAGES="${CHECK_VERSIONS_STRICT_IMAGES:-false}"
+STRICT_IMAGES="${CHECK_VERSIONS_STRICT_IMAGES:-true}"
 FLUTUANTES=" edge latest master main develop "
 
 erros=0
@@ -69,9 +69,9 @@ validar() { # $1 = variável, $2 = imagem
     2) aviso "sem skopeo/docker para conferir $ref" ;;
     *)
       if [ "$STRICT_IMAGES" = true ]; then
-        erro "imagem $ref não encontrada (ou sem acesso ao GHCR; use docker login ghcr.io)"
+        erro "imagem $ref não encontrada no GHCR (confirme a publicação ou o acesso)"
       else
-        aviso "imagem $ref não encontrada (ou pacote privado sem login); não bloqueante nesta fase"
+        aviso "imagem $ref não encontrada; conferência estrita desativada por CHECK_VERSIONS_STRICT_IMAGES=false"
       fi
       ;;
   esac

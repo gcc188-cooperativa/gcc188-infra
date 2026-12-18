@@ -1,9 +1,9 @@
 name: e2e-edge
 on:
-  # Agendamento diário suspenso até o backend publicar a imagem `edge` (fase 2 do
-  # plano). O front já publica `edge`; o backend ainda não. Reativar com:
-  # schedule:
-  #   - cron: '0 6 * * *'
+  # Diário: backend pela imagem `edge` e front construído de `develop`, para testar
+  # o estado mais recente das aplicações. Também pode ser disparado manualmente.
+  schedule:
+    - cron: '0 6 * * *'
   workflow_dispatch:
 permissions: { contents: read, packages: read }
 jobs:
