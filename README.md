@@ -119,7 +119,7 @@ A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeir
 ## CI
 
 - **PR:** `lint` (yamllint, hadolint, shellcheck, `docker compose config` nos 3 ambientes, Trivy, gate estrito de `versions.env`), `e2e` com o backend de `versions.env` e o front construído do fonte da tag `FRONT_VERSION`, `backup` (CA-13), `governance` (título e _commits_).
-- **Agendado/manual:** `e2e-edge` roda diariamente com a imagem `edge` do backend e o `develop` do `gcc188-front` para testar o estado mais recente das aplicações.
+- **Agendado/manual:** `e2e-edge` roda diariamente com as imagens `edge` do backend e do front no GHCR para testar o estado mais recente das aplicações.
 - **Antes de cada release:** `perf` roda no PR de release do Release Please (ou manualmente).
 - **Versão:** Release Please cria a tag `vX.Y.Z` e o `CHANGELOG.md`. Modelo de ramos: _trunk-based_ protegido — um único ramo de longa vida, `master`, com ramos curtos `feat/*`, `fix/*`, `docs/*`, `chore/*`, `ci/*`, `test/*` e `hotfix/*`, PR com revisão e verificações obrigatórias, _squash merge_. Commits: `tipo(escopo): descrição` (escopos em `commitlint.config.cjs`).
 

@@ -134,7 +134,14 @@ compose_for() {
   fi
   case "$env" in
     dev) COMPOSE+=(-f compose.dev.yaml) ;;
-    ci)  COMPOSE+=(-f compose.dev.yaml -f compose.ci.yaml) ;;
+    ci)
+      COMPOSE+=(-f compose.dev.yaml)
+      # No e2e-edge o front vem da imagem `edge` do GHCR; nos demais fluxos de CI
+      # construímos do fonte da tag para validar o Dockerfile do front.
+      if [ "${GCC188_CI_EDGE:-false}" != true ]; then
+        COMPOSE+=(-f compose.ci.yaml)
+      fi
+      ;;
     prod) COMPOSE+=(-f compose.prod.yaml) ;;
     *) echo "Ambiente inválido: $env (use dev, prod ou ci)" >&2; exit 1 ;;
   esac

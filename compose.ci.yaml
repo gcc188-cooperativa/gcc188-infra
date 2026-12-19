@@ -1,5 +1,6 @@
-# Sobreposição exclusiva do CI. O front publica imagem no GHCR; o e2e ainda baixa o
-# fonte da tag vX.Y.Z para construir a imagem localmente e validar o Dockerfile.
+# Sobreposição exclusiva dos fluxos de CI que constroem o front do fonte. O front publica
+# imagem no GHCR; o CI baixa o fonte da tag vX.Y.Z para construir a imagem localmente e
+# validar o Dockerfile (o e2e-edge usa a imagem `edge` do front, sem esta sobreposição).
 # O backend usa a imagem publicada e fixada em versions.env.
 services:
   front:

@@ -1,7 +1,7 @@
 name: e2e-edge
 on:
-  # Diário: backend pela imagem `edge` e front construído de `develop`, para testar
-  # o estado mais recente das aplicações. Também pode ser disparado manualmente.
+  # Diário: imagens `edge` do backend e do front, para testar o estado mais recente
+  # das aplicações. Também pode ser disparado manualmente.
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
