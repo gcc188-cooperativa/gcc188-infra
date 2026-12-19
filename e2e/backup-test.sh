@@ -4,9 +4,9 @@
 set -euo pipefail
 source "$(dirname "$0")/../scripts/lib.sh"
 compose_for "${1:-dev}"
-USER_DB="$(cat secrets/spring.datasource.username)"; DB="$(grep -E '^DB_NAME=' .env | cut -d= -f2)"
+USER_DB="$(cat secrets/spring.datasource.username)"; DB_NAME="$(db_name)"
 echo "== semeando dados =="
-"${COMPOSE[@]}" exec -T db psql -v ON_ERROR_STOP=1 -U "$USER_DB" -d "${DB:-cooperativa}" -v contratos=10 -f - < e2e/seed.sql
+"${COMPOSE[@]}" exec -T db psql -v ON_ERROR_STOP=1 -U "$USER_DB" -d "$DB_NAME" -v contratos=10 -f - < e2e/seed.sql
 echo "== backup =="
 scripts/backup-now.sh "${1:-dev}"
 echo "== restauração em banco descartável =="

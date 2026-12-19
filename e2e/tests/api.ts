@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { request, expect, type APIRequestContext } from '@playwright/test';
 
 /**
- * Lê um segredo de `../secrets/` (criado por `scripts/init-env.sh`/`scripts/up-local.sh`).
+ * Lê um segredo de `../secrets/` (criado por `scripts/init-env.sh`/`scripts/up.sh`).
  * Serve de padrão para rodar a suíte sem exportar `E2E_ADMIN_*` manualmente.
  */
 function segredo(nome: string): string {

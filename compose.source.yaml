@@ -1,0 +1,16 @@
+# Overlay do modo fontes: imagens construídas por scripts/build-source.sh a partir dos
+# repositórios irmãos gcc188-backend e gcc188-front. Uso: scripts/up.sh dev --source.
+services:
+  backend:
+    image: cooperativa-backend:source
+    pull_policy: never
+    healthcheck:
+      # A imagem local de Dockerfile.local não traz o thc (Paketo); usa wget do Alpine.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
+  front:
+    image: cooperativa-front:source
+    pull_policy: never
