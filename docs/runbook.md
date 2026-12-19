@@ -1,7 +1,7 @@
 # Runbook de operação
 
 Todos os comandos partem da raiz do repositório. `COMPOSE` abaixo equivale a  
-`docker compose --env-file versions.env --env-file .env -f compose.yaml -f compose.prod.yaml` (ou `compose.dev.yaml`). Os scripts em `scripts/` já montam isso.
+`docker compose --env-file versions.env --env-file .env -f compose.yaml -f compose.prod.yaml` (ou `compose.dev.yaml`; com Podman, acrescente `-f compose.local.yaml` ou use os scripts). Os scripts em `scripts/` já montam isso e detectam Docker ou Podman.
 
 ## 1. Primeira implantação em um host (produção)
 
@@ -34,7 +34,7 @@ Todos os comandos partem da raiz do repositório. `COMPOSE` abaixo equivale a
 
 ## 4. Segredos
 
-- Ficam em `secrets/` (diretório 0700, dono do host; **não versionado**). Os arquivos são 0444: o Compose (modo não-swarm) monta cada arquivo por _bind_ e o usuário do contêiner precisa lê-lo; a proteção é o diretório. Isso difere do "0400" citado no documento de design (D31) por limitação do Compose; em Swarm/Kubernetes use _secrets_ nativos.
+- Ficam em `secrets/` (diretório 0700, dono do host; **não versionado**). Os arquivos são 0444: o Compose (modo não-swarm) monta cada arquivo por _bind_ e o usuário do contêiner precisa lê-lo; a proteção é o diretório. Em hosts com SELinux habilitado, os scripts ajustam o rótulo `container_file_t` de `secrets/`, `certs/` e `caddy/`. Isso difere do "0400" citado no documento de design (D31) por limitação do Compose; em Swarm/Kubernetes use _secrets_ nativos.
 - **Rotacionar `app.auth.jwt-secret`:** troque o arquivo e `docker compose ... up -d backend`. Invalida todas as sessões (aceitável; os usuários entram de novo).
 - **Rotacionar a senha do banco:** `ALTER USER` no PostgreSQL com a nova senha, atualize `secrets/spring.datasource.password` e reinicie `backend` e `backup`.
 - **Senha do administrador:** pelo sistema (troca de senha) ou, se perdida, redefina por outro administrador (`POST /usuarios/{id}/redefinicao-senha`). Não há e-mail (D22).

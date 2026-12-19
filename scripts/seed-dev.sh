@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 # Semeia o banco de desenvolvimento com a massa de teste de e2e/seed.sql.
 # Uso: scripts/seed-dev.sh [contratos]   (padrão: 10; ex.: 1000 para o teste de desempenho)
-# Requer o sistema no ar (scripts/up.sh dev ou scripts/up-local.sh) e o administrador já criado pelo backend.
+# Requer o sistema no ar (scripts/up.sh dev) e o administrador já criado pelo backend.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 compose_for dev
-# O Podman não suporta o driver de log `local`; o overlay local usa json-file.
-if ! command -v docker >/dev/null 2>&1 && [ -f compose.local.yaml ]; then
-  COMPOSE+=(-f compose.local.yaml)
-fi
 
 contratos="${1:-10}"
 if ! [[ "$contratos" =~ ^[1-9][0-9]*$ ]]; then
@@ -18,13 +14,13 @@ fi
 
 DB_USER="$(cat secrets/spring.datasource.username)"
 DB_PASSWORD="$(cat secrets/spring.datasource.password)"
-DB_NAME="$(grep -E '^DB_NAME=' .env | cut -d= -f2)"
-DB_NAME="${DB_NAME:-cooperativa}"
+DB_NAME="$(db_name)"
 
 # `run` (em vez de `exec`) evita depender do exec do runtime e funciona igual em Docker e Podman.
-if ! "${COMPOSE[@]}" run --rm --no-deps -T -e PGPASSWORD="$DB_PASSWORD" db \
+ADMIN_EXISTE="$("${COMPOSE[@]}" run --rm --no-deps -T -e PGPASSWORD="$DB_PASSWORD" db \
   psql -h db -U "$DB_USER" -d "$DB_NAME" -tAc \
-  "SELECT 1 FROM usuario WHERE papel = 'ADMINISTRADOR' LIMIT 1" | grep -q 1; then
+  "SELECT 1 FROM usuario WHERE papel = 'ADMINISTRADOR' LIMIT 1")"
+if [ "${ADMIN_EXISTE//[[:space:]]/}" != "1" ]; then
   echo "Administrador não encontrado: suba o backend e aguarde o bootstrap (scripts/up.sh dev)." >&2
   exit 1
 fi

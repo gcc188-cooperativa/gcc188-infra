@@ -13,15 +13,16 @@ Somente o proxy publica portas. Banco, backup e a porta de gestão do backend n�
 
 ## Início rápido (desenvolvimento)
 
-Requisitos: Docker com Compose ≥ 2.24, `openssl`; opcional: [mkcert](https://github.com/FiloSottile/mkcert) (evita aviso do navegador).
+Requisitos: Docker com Compose ≥ 2.24 ou Podman com o provider Compose em `~/.docker/cli-plugins/docker-compose`, `openssl`; opcional: [mkcert](https://github.com/FiloSottile/mkcert) (evita aviso do navegador).
 
 ```bash
 scripts/up.sh dev            # gera .env, secrets/ e certificado; sobe tudo e espera os healthchecks
-# https://localhost:8443
-cat secrets/app.bootstrap.admin.email secrets/app.bootstrap.admin.password   # administrador inicial (troca obrigatória no 1º acesso)
+# https://localhost:8443  →  admin@teste.com / admin (credencial local de desenvolvimento)
 scripts/down.sh dev          # para, preservando volumes
 scripts/reset-dev.sh         # DESTRUTIVO: apaga banco e volumes locais
 ```
+
+O ambiente `dev` usa a credencial local fixa `admin@teste.com` / `admin` (sem troca obrigatória e com senha mínima reduzida apenas nesse fluxo); os demais ambientes usam as credenciais geradas em `secrets/` por `scripts/init-env.sh`.
 
 ### Banco de dados de desenvolvimento (DataGrip)
 
@@ -35,30 +36,31 @@ scripts/seed-dev.sh 1000     # massa do teste de desempenho (RNF-10)
 
 O `seed-dev.sh` recria a massa a partir de `e2e/seed.sql` (remove antes somente os registros `seed*`/`Contrato de teste *`) e requer o administrador já criado pelo backend. A senha vem de `secrets/spring.datasource.password`, gerada por `scripts/init-env.sh`; o banco não é acessível fora de `127.0.0.1`.
 
-### Execução local com Podman
+### Docker ou Podman
 
-Quando não há Docker, mas há Podman, instale o provider de Compose em
-`~/.docker/cli-plugins/docker-compose` (qualquer release v2 do Docker Compose serve) e use:
+O `scripts/up.sh` detecta Docker ou Podman automaticamente. Sem Docker, instale o provider de Compose em `~/.docker/cli-plugins/docker-compose` (qualquer release v2 do Docker Compose serve) e use o mesmo comando. Com Podman, o `scripts/lib.sh` aplica `compose.local.yaml` (driver de log compatível, `oom_score_adj` e tmpfs de `/run/secrets`), usa o socket da API em `$XDG_RUNTIME_DIR/podman/podman.sock` (iniciando o serviço quando necessário) e ajusta os rótulos SELinux dos diretórios montados.
+
+Sem instalar Java nem Node (RNF-15). O comando padrão sobe as imagens públicas do GHCR fixadas em `versions.env`: não exige token. O CI baixa o fonte da tag `FRONT_VERSION` e constrói o front localmente (`compose.ci.yaml`) para validar o `Dockerfile` do front. Para imagens privadas: `docker login ghcr.io` (ou `podman login ghcr.io`).
+
+### Construir backend e front dos fontes (opcional)
+
+Para desenvolver backend e front junto com a infraestrutura, clone `gcc188-backend` e `gcc188-front` ao lado deste repositório e rode:
 
 ```bash
-scripts/up-local.sh          # constrói backend/front dos fontes, sobe tudo e libera o login local
-# https://localhost:8443  →  admin@teste.com / admin
+export GITHUB_ACTOR=seu-usuario
+export GITHUB_TOKEN=...              # PAT com read:packages
+scripts/up.sh dev --source           # constrói as imagens locais e sobe com compose.source.yaml
 ```
 
-O overlay `compose.local.yaml` troca apenas o healthcheck do backend (a imagem local não traz
-`thc`), reduz a senha mínima para 4 caracteres (credencial `admin@teste.com` / `admin`) e usa um socket da API
-do Podman funcional mesmo após reboot da sessão. O build do front usa o `Dockerfile` versionado em
-`gcc188-front`, que instala somente as dependências declaradas no `package.json`. O build do backend
-continua usando `gcc188-backend/Dockerfile.local`, pois a imagem publicada é gerada via Paketo
-(`bootBuildImage`) e não há Dockerfile de produção no repositório da API.
-
-Sem instalar Java nem Node (RNF-15). O backend e o front vêm das imagens publicadas no GHCR nas versões de `versions.env`, que são públicas. O CI baixa o fonte da tag `FRONT_VERSION` e constrói o front localmente (`compose.ci.yaml`) para validar o `Dockerfile` do front; o ambiente local de desenvolvimento também constrói o front via `compose.local.yaml`. Para imagens privadas: `docker login ghcr.io`.
+O modo `--source` usa `gcc188-backend/Dockerfile.local` e `gcc188-front/Dockerfile` em contêineres, passando os tokens como secrets de build (eles não ficam na imagem nem no repositório); o backend usa `Dockerfile.local` porque a imagem publicada é gerada via Paketo (`bootBuildImage`) e não há Dockerfile de produção no repositório da API. Se o token do npm for diferente, defina `NODE_AUTH_TOKEN` ou grave-o em `secrets/npm_token` (ignorado pelo Git). O modo é exclusivo de `dev`; o caminho padrão permanece sem tokens.
 
 ## Estrutura
 
 ```text
 compose.yaml            # serviços base (sem portas); perfis: local-db (padrão), tools, observability
 compose.dev.yaml        # 127.0.0.1:8443→443, Caddyfile.dev, certificado local, perfil Spring dev, db em 127.0.0.1:5432
+compose.local.yaml      # overlay automático do Podman (logging, oom_score_adj, tmpfs /run/secrets)
+compose.source.yaml     # overlay do modo --source (imagens locais de backend/front)
 compose.prod.yaml       # portas 80/443, domínio e ACME obrigatórios
 versions.env            # versões das imagens e do PostgreSQL/Caddy (RNF-24/26)
 .env.example            # variáveis não secretas → .env
@@ -67,7 +69,7 @@ caddy/                  # Caddyfile (prod, ACME) e Caddyfile.dev (certificado lo
 backup/                 # imagem com pg_dump agendado, retenção, restore-check, cópia externa opcional
 observability/          # Loki + Alloy + Grafana (perfil opcional)
 e2e/                    # Playwright (API e UI), k6, seed.sql, backup-test.sh
-scripts/                # up, down, init-env, mkcert, backup-now, restore-check, reset-dev
+scripts/                # up, down, init-env, mkcert, build-source, backup-now, restore-check, reset-dev
 docs/runbook.md         # operação: subir, atualizar, restaurar, rotacionar segredos, nuvem
 .github/workflows/      # ci, e2e (reutilizável), e2e-edge (agendado), perf, governance, release
 ```

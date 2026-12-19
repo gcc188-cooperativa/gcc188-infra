@@ -66,7 +66,13 @@ validar() { # $1 = variável, $2 = imagem
   imagem_existe "$ref" || rc=$?
   case "$rc" in
     0) echo "ok: $ref" ;;
-    2) aviso "sem skopeo/docker para conferir $ref" ;;
+    2)
+      if [ "$STRICT_IMAGES" = true ]; then
+        erro "sem skopeo/docker para conferir $ref"
+      else
+        aviso "sem skopeo/docker para conferir $ref (conferência estrita desativada)"
+      fi
+      ;;
     *)
       if [ "$STRICT_IMAGES" = true ]; then
         erro "imagem $ref não encontrada no GHCR (confirme a publicação ou o acesso)"

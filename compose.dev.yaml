@@ -9,6 +9,8 @@ services:
   backend:
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      # scripts/up.sh dev usa a credencial local admin@teste.com/admin (mínimo 4); nos demais fluxos vale 12.
+      APP_AUTH_SENHA_MINIMA: ${APP_AUTH_SENHA_MINIMA:-12}
   db:
     ports:
       - "127.0.0.1:5432:5432"

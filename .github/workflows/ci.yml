@@ -31,6 +31,8 @@ jobs:
           cp .env.example .env
           docker compose --env-file versions.env --env-file .env -f compose.yaml config -q
           docker compose --env-file versions.env --env-file .env -f compose.yaml -f compose.dev.yaml config -q
+          docker compose --env-file versions.env --env-file .env -f compose.yaml -f compose.dev.yaml -f compose.local.yaml config -q
+          docker compose --env-file versions.env --env-file .env -f compose.yaml -f compose.dev.yaml -f compose.source.yaml config -q
           docker compose --env-file versions.env --env-file .env -f compose.yaml -f compose.dev.yaml -f compose.ci.yaml config -q
           APP_DOMAIN=x.example ACME_EMAIL=a@x.example docker compose --env-file versions.env --env-file .env -f compose.yaml -f compose.prod.yaml config -q
       - uses: aquasecurity/trivy-action@v0.36.0

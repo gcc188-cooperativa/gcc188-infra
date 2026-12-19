@@ -2,10 +2,11 @@
 # Mostra as credenciais do banco de desenvolvimento para clientes como DataGrip/DBeaver/psql.
 # Uso: scripts/db-credentials.sh
 source "$(dirname "$0")/lib.sh"
-[ -f secrets/spring.datasource.username ] || "$ROOT/scripts/init-env.sh" >/dev/null
+if [ ! -f .env ] || [ ! -f secrets/spring.datasource.username ]; then
+  "$ROOT/scripts/init-env.sh" >/dev/null
+fi
 
-DB_NAME="$(grep -E '^DB_NAME=' .env | cut -d= -f2)"
-DB_NAME="${DB_NAME:-cooperativa}"
+DB_NAME="$(db_name)"
 HOST="${DB_HOST:-127.0.0.1}"
 PORT="${DB_PORT:-5432}"
 
