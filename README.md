@@ -135,6 +135,6 @@ A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeir
   - `.idea/`, `.vscode/`, `*.iml`, `*.log`, `.DS_Store`, `Thumbs.db`: metadados de IDE, logs e arquivos de SO.
 - **Verificação:** `lefthook` executa `pre-commit` (yamllint, shellcheck, hadolint, `docker compose config`) e `commit-msg` (commitlint); o workflow `governance` valida título de PR e commits no CI.
 
-## Limites desta entrega
+## Validação
 
-Nada aqui foi executado contra Docker (o ambiente de desenvolvimento deste repositório não o tinha): a sintaxe YAML, o `yamllint`, o `shellcheck`, `bash -n` e o `init-env.sh` foram verificados, mas **`docker compose config`/`up`, o `restore-check`, o `seed.sql`, os testes Playwright e o k6 precisam do primeiro _run_ real** (o CI faz isso). Os testes de API também dependem de o backend cumprir o contrato `gcc188-api-contract`.
+O CI valida a sintaxe e o `compose config` nos perfis, além de `yamllint`, `hadolint`, `shellcheck`, Trivy e o gate estrito de `versions.env`. Também executa o sistema em Docker Compose nos testes Playwright e de backup/restauração, roda o k6 (`perf`) antes das releases e agenda o `e2e-edge` diariamente com as imagens `edge` do backend e do front. Os testes de API dependem de o backend cumprir o contrato `gcc188-api-contract`.
