@@ -1,6 +1,6 @@
 # Teste ponta a ponta e teste de backup do sistema integrado. Reutilizável.
 # edge=false: backend de versions.env e front construído da tag FRONT_VERSION.
-# edge=true: backend `edge` e front construído de develop (execução agendada/manual).
+# edge=true: imagens `edge` do backend e do front (execução agendada/manual).
 name: e2e
 on:
   workflow_call:
@@ -22,9 +22,9 @@ jobs:
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
       - name: Versões das imagens
         if: inputs.edge
-        run: echo "BACKEND_VERSION=edge" >> "$GITHUB_ENV" && echo "FRONT_VERSION=edge" >> "$GITHUB_ENV"
+        run: printf '%s\n' 'BACKEND_VERSION=edge' 'FRONT_VERSION=edge' 'GCC188_CI_EDGE=true' >> "$GITHUB_ENV"
       - uses: ./.github/actions/checkout-front
-        with: { edge: '${{ inputs.edge }}' }
+        if: ${{ !inputs.edge }}
       - name: Subir o sistema
         run: |
           sed -i "s/^GHCR_OWNER=.*/GHCR_OWNER=${GITHUB_REPOSITORY_OWNER,,}/" .env.example
@@ -54,9 +54,9 @@ jobs:
         with: { registry: ghcr.io, username: '${{ github.actor }}', password: '${{ secrets.GITHUB_TOKEN }}' }
       - name: Versões das imagens
         if: inputs.edge
-        run: echo "BACKEND_VERSION=edge" >> "$GITHUB_ENV" && echo "FRONT_VERSION=edge" >> "$GITHUB_ENV"
+        run: printf '%s\n' 'BACKEND_VERSION=edge' 'FRONT_VERSION=edge' 'GCC188_CI_EDGE=true' >> "$GITHUB_ENV"
       - uses: ./.github/actions/checkout-front
-        with: { edge: '${{ inputs.edge }}' }
+        if: ${{ !inputs.edge }}
       - run: |
           sed -i "s/^GHCR_OWNER=.*/GHCR_OWNER=${GITHUB_REPOSITORY_OWNER,,}/" .env.example
           scripts/init-env.sh
