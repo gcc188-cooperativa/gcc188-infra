@@ -88,3 +88,47 @@ docs/runbook.md         # operação: subir, atualizar, restaurar, rotacionar se
 | Segredos (D31) | arquivos em `secrets/` montados em `/run/secrets/` e lidos por `configtree`; nada no Git |
 | Backup (D37) | `pg_dump -Fc` diário 02:00 (`America/Sao_Paulo`); 7 diários, 4 semanais, 6 mensais; cópia externa criptografada opcional; `restore-check` em banco descartável |
 | Nuvem (D27) | perfil `local-db` desligável + `sslmode=verify-full`; imagens OCI sem estado (ver runbook) |
+
+## Contrato esperado das imagens
+
+Pontos que precisam ser cumpridos por `gcc188-backend` e `gcc188-front`:
+
+- **Backend:** portas 8080 (API) e 8081 (Actuator); imagem com `BP_HEALTH_CHECKER_ENABLED=true` (binário `thc`, usado no healthcheck via `THC_PORT`/`THC_PATH`); lê secrets de `/run/secrets/` por `spring.config.import=optional:configtree:/run/secrets/` (`spring.datasource.username`, `spring.datasource.password`, `app.auth.jwt-secret`, `app.bootstrap.admin.email`, `app.bootstrap.admin.password`); variáveis `SPRING_DATASOURCE_URL`, `APP_AUTH_COOKIE_SECURE` e `APP_TIMEZONE`; sistema de arquivos somente leitura (usa `/tmp`); aplica Flyway no boot; logs JSON na saída padrão.
+- **Front:** Nginx sem privilégios na **8080** servindo estáticos, `GET /healthz` e fallback para `index.html`; compatível com `read_only` + `/tmp` gravável.
+- **UI sob teste (Playwright):** campos rotulados "E-mail" e "Senha", botão "Entrar", rota `/login` e link de menu "Usuários" para o administrador. Ajuste `e2e/tests/sessao.ui.spec.ts` e `e2e/tests/rfweb.ui.spec.ts` se o front mudar esses textos.
+
+## Testes
+
+```bash
+scripts/up.sh dev
+cd e2e && npm ci && npx playwright install chromium
+E2E_ADMIN_EMAIL="$(cat ../secrets/app.bootstrap.admin.email)" \
+E2E_ADMIN_PASSWORD="$(cat ../secrets/app.bootstrap.admin.password)" npx playwright test   # projetos: api, ui
+e2e/backup-test.sh dev                      # CA-13: semeia, faz backup, restaura em banco descartável e confere
+e2e/k6/prepare.sh && set -a && . e2e/k6/.k6.env && set +a && k6 run e2e/k6/perf.js   # RNF-10 (semeie antes com 1000 contratos)
+```
+
+A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeiro uso; `E2E_ADMIN_PASSWORD` continua sendo a senha inicial do bootstrap.
+
+| Teste | Cobre |
+| --- | --- |
+| `seguranca.api.spec.ts` | CA-11 (CSRF), CA-12 (reuso de refresh), CA-15, atributos dos cookies, 401 e mensagem única de login, cabeçalhos e Actuator não exposto |
+| `fluxo.api.spec.ts` | contrato → aprovação → baixa → repasse; CA-01 a CA-07 (parcial), matriz de papéis e concorrência |
+| `sessao.ui.spec.ts` | exibição do login em rotas protegidas, entrada e CA-10 |
+| `rfweb.ui.spec.ts` | RF-WEB-03/04/05/06/07/10/11: listagens, filtros, paginação, validação junto ao campo, transições do contrato, baixa e repasse, despesas, confirmações e consulta do cliente |
+| `backup-test.sh` | CA-13 e RN05 sobre o dump restaurado |
+| `k6/perf.js` | RNF-10: p95 de listagens 800 ms, comandos 1 s e relatórios 2 s com massa de 1.000/12.000/5.000 |
+
+## CI e releases
+
+- **PR:** `lint` (yamllint, hadolint, shellcheck, gate estrito de `versions.env`, `docker compose config` em dev/ci/source/prod e Trivy), `e2e` (Playwright com backend de `versions.env` e front construído do fonte da tag `FRONT_VERSION`, e backup/restauração CA-13), `perf` (somente no PR de release ou manual) e `governance` (título e commits).
+- **Agendado/manual:** `e2e-edge` roda diariamente (ou sob demanda) com as imagens `edge` de backend e front no GHCR, testando o estado mais recente das aplicações.
+- **Versão:** o Release Please abre o PR de release (`VERSION` e `CHANGELOG.md`) a cada push em `master`; ao integrá-lo, cria a tag `vX.Y.Z`. O workflow `release.yml` executa antes o gate de `versions.env`. Alterações de versão entram por PR em `versions.env`.
+- **Validação:** o CI valida sintaxe, compose, hardening e versões e executa o sistema em Docker Compose nos testes Playwright e de backup/restauração, além de agendar o `e2e-edge` e rodar o k6 antes das releases.
+
+## Fluxo de trabalho (tarefa #21)
+
+- **Ramos:** _trunk-based_ protegido — `master` como único ramo de longa vida; ramos curtos `docs/*`, `feat/*`, `fix/*`, `chore/*`, `ci/*`, `test/*` e `hotfix/*` (até 2 dias úteis), PR revisado, verificações obrigatórias e _squash merge_. Release Please cria a tag `vX.Y.Z` em `master`.
+- **Commits:** Conventional Commits `tipo(escopo): descrição (RF/RNF-xxx)`, com escopos válidos em `commitlint.config.cjs` (`proxy`, `front`, `backend`, `db`, `backup`, `compose`, `e2e`, `perf`, `observabilidade`, `scripts`, `versoes`, `ci`, `deps`, `docs`). Exemplo: `fix(proxy): corrigir CSP (RNF-19)`.
+- **Pastas e segredos:** Compose, `caddy/`, `backup/`, `observability/`, `e2e/`, `scripts/` e `docs/runbook.md` ficam aqui; requisitos e Design ficam em `gcc188-docs`. `secrets/`, `certs/` e `.env` nunca são versionados.
+- **Verificação local:** `lefthook` executa `pre-commit` (yamllint, shellcheck, hadolint e `docker compose config`) e `commit-msg` (commitlint); o CI repete as verificações e valida título de PR e commits.
