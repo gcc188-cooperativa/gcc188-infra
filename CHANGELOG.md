@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.4.2...v0.5.0) (2026-12-19)
+
+
+### Features
+
+* **scripts:** incorporar Podman, modo --source e subida sem token ([#48](https://github.com/gcc188-cooperativa/gcc188-infra/issues/48)) ([7454d3a](https://github.com/gcc188-cooperativa/gcc188-infra/commit/7454d3aae532e3dbd5ff6ab38f4a9aad7364c60b))
+
 ## [0.4.2](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.4.1...v0.4.2) (2026-12-18)
 
 
