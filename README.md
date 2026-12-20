@@ -126,7 +126,9 @@ A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeir
 - **Versão:** o Release Please abre o PR de release (`VERSION` e `CHANGELOG.md`) a cada push em `master`; ao integrá-lo, cria a tag `vX.Y.Z`. O workflow `release.yml` executa antes o gate de `versions.env`. Alterações de versão entram por PR em `versions.env`.
 - **Validação:** o CI valida sintaxe, compose, hardening e versões e executa o sistema em Docker Compose nos testes Playwright e de backup/restauração, além de agendar o `e2e-edge` e rodar o k6 antes das releases.
 
-## Fluxo de trabalho (tarefa #21)
+## Fluxo de trabalho
+
+Regras de uso do Git (item #21 da lista de tarefas da disciplina):
 
 - **Ramos:** _trunk-based_ protegido — `master` como único ramo de longa vida; ramos curtos `docs/*`, `feat/*`, `fix/*`, `chore/*`, `ci/*`, `test/*` e `hotfix/*` (até 2 dias úteis), PR revisado, verificações obrigatórias e _squash merge_. Release Please cria a tag `vX.Y.Z` em `master`.
 - **Commits:** Conventional Commits `tipo(escopo): descrição (RF/RNF-xxx)`, com escopos válidos em `commitlint.config.cjs` (`proxy`, `front`, `backend`, `db`, `backup`, `compose`, `e2e`, `perf`, `observabilidade`, `scripts`, `versoes`, `ci`, `deps`, `docs`). Exemplo: `fix(proxy): corrigir CSP (RNF-19)`.
