@@ -9,3 +9,4 @@ rules:
   indentation: { indent-sequences: consistent }
 ignore: |
   node_modules/
+  .ci/
