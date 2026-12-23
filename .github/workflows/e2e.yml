@@ -14,8 +14,6 @@ jobs:
     name: Playwright (CA-08 a CA-12, CA-15)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      E2E_ADMIN_PASSWORD: 'e2e-senha-inicial-2026'
     steps:
       - uses: actions/checkout@v7
       - uses: docker/login-action@v4
@@ -27,8 +25,13 @@ jobs:
         if: ${{ !inputs.edge }}
       - name: Subir o sistema
         run: |
+          email="e2e-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}@cooperativa.local"
+          senha="$(openssl rand -base64 32 | tr -d '\n=/+' | cut -c1-24)A1"
+          echo "::add-mask::${senha}"
+          echo "E2E_ADMIN_EMAIL=${email}" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=${senha}" >> "$GITHUB_ENV"
           sed -i "s/^GHCR_OWNER=.*/GHCR_OWNER=${GITHUB_REPOSITORY_OWNER,,}/" .env.example
-          ADMIN_PASSWORD="$E2E_ADMIN_PASSWORD" scripts/init-env.sh
+          ADMIN_EMAIL="$email" ADMIN_PASSWORD="$senha" scripts/init-env.sh
           scripts/up.sh ci
       - uses: actions/setup-node@v7
         with: { node-version: lts/*, cache: npm, cache-dependency-path: e2e/package-lock.json }
