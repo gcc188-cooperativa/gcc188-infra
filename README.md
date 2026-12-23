@@ -17,12 +17,13 @@ Requisitos: Docker com Compose ≥ 2.24 ou Podman com o provider Compose em `~/.
 
 ```bash
 scripts/up.sh dev            # gera .env, secrets/ e certificado; sobe tudo e espera os healthchecks
-# https://localhost:8443  →  admin@teste.com / admin (credencial local de desenvolvimento)
+# https://localhost:8443  →  administrador inicial em secrets/app.bootstrap.admin.email
+# senha inicial em secrets/app.bootstrap.admin.password (troca obrigatória no primeiro acesso)
 scripts/down.sh dev          # para preservando volumes
 scripts/reset-dev.sh         # DESTRUTIVO: apaga banco e volumes locais
 ```
 
-O ambiente `dev` usa a credencial local fixa `admin@teste.com` / `admin`, sem troca obrigatória e com senha mínima reduzida apenas nesse fluxo; os demais ambientes usam as credenciais geradas em `secrets/` por `scripts/init-env.sh`.
+Todos os ambientes usam as credenciais geradas em `secrets/` por `scripts/init-env.sh`, com senha mínima de 12 caracteres e troca obrigatória no primeiro acesso. O administrador inicial é criado pelo bootstrap do backend no primeiro boot.
 
 ## Operação em desenvolvimento
 
