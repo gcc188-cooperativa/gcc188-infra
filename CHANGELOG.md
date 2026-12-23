@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.5.0...v0.5.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **scripts:** remover credencial local fixa e exceção de senha ([#58](https://github.com/gcc188-cooperativa/gcc188-infra/issues/58)) ([ba6b15b](https://github.com/gcc188-cooperativa/gcc188-infra/commit/ba6b15bae771fac18ab8f24015f943d632f5750b))
+
 ## [0.5.0](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.4.2...v0.5.0) (2026-12-19)
 
 
