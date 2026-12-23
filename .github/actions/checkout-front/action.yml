@@ -12,7 +12,7 @@ runs:
       run: |
         ref="$(sed -n 's/^FRONT_VERSION=//p' versions.env)"
         if [ -n "$ref" ] && [[ "$ref" != v* ]]; then
-          # versions.env usa a tag da imagem (0.4.1); a tag Git leva o prefixo v.
+          # versions.env usa a tag da imagem sem o prefixo v; a tag Git leva o prefixo v.
           ref="v$ref"
         fi
         if [ -z "$ref" ]; then
