@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.5.2...v0.6.0) (2026-12-24)
+
+
+### Features
+
+* **backup:** migrar para restic, resticprofile e supercronic ([#64](https://github.com/gcc188-cooperativa/gcc188-infra/issues/64)) ([fde406a](https://github.com/gcc188-cooperativa/gcc188-infra/commit/fde406a31db39e74f91eaa587a9b200a453ae1dc))
+
 ## [0.5.2](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.5.1...v0.5.2) (2026-12-24)
 
 
