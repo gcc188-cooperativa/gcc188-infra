@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Teste de backup (CA-13): semeia dados, executa backup.sh e valida com restore-check.sh.
+# Teste de backup (CA-13): semeia dados, executa backup imediato e valida com restore-check.sh.
 # Requer o sistema no ar (scripts/up.sh dev).
 set -euo pipefail
 source "$(dirname "$0")/../scripts/lib.sh"

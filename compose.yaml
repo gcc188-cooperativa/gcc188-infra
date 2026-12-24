@@ -116,12 +116,10 @@ services:
     image: cooperativa-backup:local
     user: "70:70"          # usuário postgres da imagem alpine
     environment:
-      PGHOST: db
-      PGDATABASE: ${DB_NAME:-cooperativa}
       BACKUP_HOUR: ${BACKUP_HOUR:-02}
-      BACKUP_RCLONE_REMOTE: ${BACKUP_RCLONE_REMOTE:-}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
       TZ: America/Sao_Paulo
-    secrets: [spring.datasource.username, spring.datasource.password]
+    secrets: [pg_service.conf, backup.passphrase]
     volumes: [backups:/backups]
     networks: [internal]
     depends_on:
@@ -144,16 +142,12 @@ services:
     profiles: [tools]
     image: cooperativa-backup:local
     user: "70:70"
-    command: ["restore-check.sh"]
+    entrypoint: ["restore-check.sh"]
     environment:
-      PGHOST: db
-      PGDATABASE: ${DB_NAME:-cooperativa}
-      RESTORE_HOST: db-restore
-      RESTORE_DB: restore
-      RESTORE_USER: postgres
-      RESTORE_PASSWORD: restore
-    secrets: [spring.datasource.username, spring.datasource.password]
-    volumes: [backups:/backups:ro]
+      BACKUP_HOUR: ${BACKUP_HOUR:-02}
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+    secrets: [pg_service.conf, backup.passphrase]
+    volumes: [backups:/backups]
     networks: [internal]
     depends_on:
       db-restore: { condition: service_healthy }
@@ -215,3 +209,5 @@ secrets:
   app.bootstrap.admin.email: { file: ./secrets/app.bootstrap.admin.email }
   app.bootstrap.admin.password: { file: ./secrets/app.bootstrap.admin.password }
   grafana.admin.password: { file: ./secrets/grafana.admin.password }
+  pg_service.conf: { file: ./secrets/pg_service.conf }
+  backup.passphrase: { file: ./secrets/backup.passphrase }

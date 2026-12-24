@@ -1,0 +1,57 @@
+# Backup do banco (D37). Credenciais do banco: PGSERVICEFILE; senha do repositório: secret.
+# BACKUP_HOUR define a hora diária local (padrão 02); BACKUP_REMOTE ativa a cópia externa criptografada.
+version: "1"
+
+global:
+  scheduler: "crontab:-:/tmp/crontab"   # gera o arquivo lido pelo supercronic
+
+db:
+  repository: /backups/repo
+  password-file: /run/secrets/backup.passphrase
+  cache-dir: /backups/cache
+  initialize: true
+  lock: /backups/db.lock
+
+  backup:
+    # Se o pg_dump falhar, o resticprofile interrompe o restic e não há snapshot.
+    stdin-command: "pg_dump --format=custom --compress=0 --no-owner service=backup"
+    stdin-filename: cooperativa.dump     # sem compressão no pg_dump: o restic deduplica e comprime
+    host: cooperativa-db
+    tag: db
+    schedule: "{{ .Env.BACKUP_HOUR }}:00"
+    schedule-permission: user
+    run-after: "touch /backups/last-success"   # só em caso de sucesso (healthcheck)
+
+  retention:
+    after-backup: true
+    host: true
+    tag: true
+    path: false
+    keep-daily: 7
+    keep-weekly: 4
+    keep-monthly: 6
+    prune: true
+
+{{ if .Env.BACKUP_REMOTE }}
+  # Cópia externa, já criptografada pelo restic (RNF-25).
+  copy:
+    repository: "{{ .Env.BACKUP_REMOTE }}"
+    password-file: /run/secrets/backup.passphrase
+    initialize: true
+    schedule: "02:30"
+    schedule-permission: user
+
+externo:
+  repository: "{{ .Env.BACKUP_REMOTE }}"
+  password-file: /run/secrets/backup.passphrase
+  cache-dir: /backups/cache
+  forget:
+    host: cooperativa-db
+    tag: db
+    keep-daily: 7
+    keep-weekly: 4
+    keep-monthly: 6
+    prune: true
+    schedule: "03:00"
+    schedule-permission: user
+{{ end }}
