@@ -20,23 +20,26 @@ Todos os comandos partem da raiz do repositório. `COMPOSE` abaixo equivale a
 
 ## 3. Backup e restauração
 
-- **Agendado:** contêiner `backup`, diário às `BACKUP_HOUR` (padrão 02h, `America/Sao_Paulo`). Retenção: 7 diários, 4 semanais, 6 mensais (volume `backups`). RPO 24 h, RTO 4 h (RNF-22).
-- **Imediato:** `scripts/backup-now.sh prod`.
-- **Validar (semanalmente e antes de cada release):** `scripts/restore-check.sh prod` — restaura o dump mais recente em um PostgreSQL descartável e confere contagens, soma dos pagamentos por contrato e a invariante RN05. Termina com `RESTAURAÇÃO VÁLIDA` ou falha (código ≠ 0).
-- **Cópia externa (obrigatória em produção; LGPD):** os dumps contêm CPF, CNPJ, e-mail e telefone. Configure `BACKUP_RCLONE_REMOTE` (ex.: `s3:bucket/cooperativa`), as variáveis `RCLONE_CONFIG_*` no serviço `backup` e o secret `backup.passphrase` (acrescente-o ao serviço e à seção `secrets:` numa sobreposição própria). O arquivo é criptografado com AES-256 antes do envio (`backup/external-copy.sh`). Guarde a passphrase fora do host.
+- **Agendado:** contêiner `backup`, diário às `BACKUP_HOUR` (padrão 02h, `America/Sao_Paulo`), com backup inicial na partida e agenda gerada por `resticprofile` e executada pelo `supercronic`. O `pg_dump -Fc` é gravado em um repositório restic local (`/backups/repo`, deduplicado e criptografado por `secrets/backup.passphrase`). Retenção: 7 diários, 4 semanais, 6 mensais (`prune`). O healthcheck acompanha `/backups/last-success` (menos de 26 h). RPO 24 h, RTO 4 h (RNF-22).
+- **Imediato:** `scripts/backup-now.sh prod` — executa backup e retenção; com `BACKUP_REMOTE` definido, também atualiza a cópia externa.
+- **Validar (semanalmente e antes de cada release):** `scripts/restore-check.sh prod` — restaura o snapshot mais recente em um PostgreSQL descartável (`service=restore` em `secrets/pg_service.conf`) e confere a invariante RN05 dos contratos `ATIVO`/`ENCERRADO` via `backup/invariants.sql`. Termina com `RESTAURAÇÃO VÁLIDA` ou falha (código ≠ 0).
+- **Cópia externa (obrigatória em produção; LGPD):** os dumps contêm CPF, CNPJ, e-mail e telefone. Defina `BACKUP_REMOTE` (ex.: `rclone:meu-remote:cooperativa` ou `s3:s3.amazonaws.com/meu-bucket/cooperativa`), forneça as credenciais do backend escolhido ao serviço `backup` (ex.: `RCLONE_CONFIG_*` ou `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`) e guarde `secrets/backup.passphrase` fora do host. A cópia é criptografada nativamente pelo restic e agendada às 02:30; a retenção remota (7/4/6) roda às 03:00. Sem a passphrase, os snapshots são irrecuperáveis.
 - **Restaurar de verdade (desastre):**
   1. `docker compose ... stop backend`.
-  2. Copie o dump para o contêiner do banco e restaure em um banco vazio:  
-     `docker compose ... exec -T db sh -c 'dropdb -U "$(cat /run/secrets/spring.datasource.username)" cooperativa && createdb -U "$(cat /run/secrets/spring.datasource.username)" cooperativa'`  
+  2. Extraia o último dump do repositório restic (ou copie do remoto para `/backups/repo` e use `resticprofile --name db dump latest /cooperativa.dump`):
+     `docker compose ... run --rm --no-deps --entrypoint sh backup -c 'resticprofile --quiet --name db dump latest /cooperativa.dump' > backup.dump`
+  3. Restaure em um banco vazio:
+     `docker compose ... exec -T db sh -c 'dropdb -U "$(cat /run/secrets/spring.datasource.username)" cooperativa && createdb -U "$(cat /run/secrets/spring.datasource.username)" cooperativa'`
      `docker compose ... exec -T db pg_restore -U "$(cat /run/secrets/spring.datasource.username)" -d cooperativa --no-owner < backup.dump`
-  3. `docker compose ... start backend` e valide por `GET /api/v1/auth/me` e consulta de um contrato.
-  4. Recuperação em ponto no tempo (WAL) é evolução prevista para a nuvem.
+  4. `docker compose ... start backend` e valide por `GET /api/v1/auth/me` e consulta de um contrato.
+  5. Recuperação em ponto no tempo (WAL) é evolução prevista para a nuvem.
 
 ## 4. Segredos
 
 - Ficam em `secrets/` (diretório 0700, dono do host; **não versionado**). Os arquivos são 0444: o Compose (modo não-swarm) monta cada arquivo por _bind_ e o usuário do contêiner precisa lê-lo; a proteção é o diretório. Em hosts com SELinux habilitado, os scripts ajustam o rótulo `container_file_t` de `secrets/`, `certs/` e `caddy/`. Isso difere do "0400" citado no documento de design (D31) por limitação do Compose; em Swarm/Kubernetes use _secrets_ nativos.
 - **Rotacionar `app.auth.jwt-secret`:** troque o arquivo e `docker compose ... up -d backend`. Invalida todas as sessões (aceitável; os usuários entram de novo).
-- **Rotacionar a senha do banco:** `ALTER USER` no PostgreSQL com a nova senha, atualize `secrets/spring.datasource.password` e reinicie `backend` e `backup`.
+- **Rotacionar a senha do banco:** `ALTER USER` no PostgreSQL com a nova senha, atualize `secrets/spring.datasource.password` **e** a senha do serviço `[backup]` em `secrets/pg_service.conf` e reinicie `backend` e `backup`.
+- **Novos segredos do backup:** `scripts/init-env.sh` gera `secrets/backup.passphrase` (senha do repositório restic) e `secrets/pg_service.conf` (serviços libpq `backup` e `restore`). Guarde a passphrase fora do host; ao trocar `DB_NAME`, regenere/ajuste `secrets/pg_service.conf`.
 - **Senha do administrador:** pelo sistema (troca de senha) ou, se perdida, redefina por outro administrador (`POST /usuarios/{id}/redefinicao-senha`). Não há e-mail (D22).
 
 ## 5. Logs e observabilidade
@@ -62,6 +65,7 @@ Todos os comandos partem da raiz do repositório. `COMPOSE` abaixo equivale a
 | Sintoma | Causa provável | Ação |
 |---|---|---|
 | `backend` _unhealthy_ | banco indisponível, secret ausente ou imagem sem `thc` | `docker compose logs backend`; confira `secrets/` e `BP_HEALTH_CHECKER_ENABLED` |
+| `backup` _unhealthy_ sem snapshot recente | backup inicial falhou, `pg_service.conf`/`backup.passphrase` ausente ou `pg_dump` sem acesso ao banco | `docker compose logs backup`; teste `scripts/backup-now.sh prod`; confira `secrets/pg_service.conf` e o volume `backups` |
 | Certificado não emitido | DNS, portas 80/443 ou limite do Let's Encrypt | `docker compose logs proxy`; use homologação; mantenha `caddy_data` |
 | Navegador não aceita o certificado local | autoassinado | instale o mkcert, apague `certs/` e rode `scripts/mkcert.sh` |
 | Login retorna 401 repetidamente | conta bloqueada (5 falhas, 15 min) | aguarde ou redefina a senha como administrador |

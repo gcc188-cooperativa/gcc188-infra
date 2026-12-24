@@ -5,7 +5,7 @@ Ambiente executável do sistema completo da cooperativa de transportes: **Docker
 ```text
 Navegador ──HTTPS──▶ Caddy (proxy) ──/──────▶ front   (Nginx, estáticos)
                          │  └────────/api/*─▶ backend (Spring Boot, :8080; Actuator :8081 interno)
-                         │                         └─JDBC─▶ PostgreSQL ◀── backup (pg_dump agendado)
+                         │                         └─JDBC─▶ PostgreSQL ◀── backup (restic agendado)
  rede `edge`: proxy, front, backend      rede `internal` (sem saída): backend, db, backup
 ```
 
@@ -70,7 +70,7 @@ versions.env            # versões das imagens e do PostgreSQL/Caddy (RNF-24/26)
 .env.example            # variáveis não secretas → .env
 secrets/, certs/        # (não versionados) credenciais e certificado local
 caddy/                  # Caddyfile (prod, ACME) e Caddyfile.dev (certificado local)
-backup/                 # imagem com pg_dump agendado, retenção, restore-check e cópia externa opcional
+backup/                 # imagem com pg_dump, restic/resticprofile, retenção, restore-check e cópia externa opcional
 observability/          # Loki + Alloy + Grafana (perfil opcional)
 e2e/                    # Playwright (API e UI), k6, seed.sql e backup-test.sh
 scripts/                # up, down, init-env, mkcert, build-source, backup-now, restore-check, reset-dev, seed-dev
@@ -86,8 +86,8 @@ docs/runbook.md         # operação: subir, atualizar, restaurar, rotacionar se
 | TLS (D29) | dev: mkcert ou autoassinado; prod: ACME automático do Caddy (`caddy_data` persistente); HSTS só em prod; proxy → apps em HTTP na rede privada; `sslmode` na URL JDBC |
 | Cabeçalhos e Actuator | HSTS, CSP (`frame-ancestors 'none'`), `nosniff`, `Referrer-Policy`; Actuator fora do proxy |
 | Endurecimento | `cap_drop: ALL`, `no-new-privileges`, `read_only`, rede `internal: true`, limites de CPU/memória (RNF-10) e logs rotacionados (`local`, 20 MB × 5) |
-| Segredos (D31) | arquivos em `secrets/` montados em `/run/secrets/` e lidos por `configtree`; nada no Git |
-| Backup (D37) | `pg_dump -Fc` diário 02:00 (`America/Sao_Paulo`); 7 diários, 4 semanais, 6 mensais; cópia externa criptografada opcional; `restore-check` em banco descartável |
+| Segredos (D31) | arquivos em `secrets/` montados em `/run/secrets/` e lidos por `configtree` ou pelos serviços (`pg_service.conf`, `backup.passphrase`); nada no Git |
+| Backup (D37) | `pg_dump -Fc` diário às `BACKUP_HOUR` (02:00, `America/Sao_Paulo`) para repositório restic criptografado; retenção 7 diários, 4 semanais, 6 mensais; cópia externa opcional (`BACKUP_REMOTE`); `restore-check` restaura o último snapshot em banco descartável e valida RN05 (`invariants.sql`) |
 | Nuvem (D27) | perfil `local-db` desligável + `sslmode=verify-full`; imagens OCI sem estado (ver runbook) |
 
 ## Contrato esperado das imagens
@@ -105,7 +105,7 @@ scripts/up.sh dev
 cd e2e && npm ci && npx playwright install chromium
 E2E_ADMIN_EMAIL="$(cat ../secrets/app.bootstrap.admin.email)" \
 E2E_ADMIN_PASSWORD="$(cat ../secrets/app.bootstrap.admin.password)" npx playwright test   # projetos: api, ui
-e2e/backup-test.sh dev                      # CA-13: semeia, faz backup, restaura em banco descartável e confere
+e2e/backup-test.sh dev                      # CA-13: semeia, faz backup, restaura último snapshot em banco descartável e valida RN05
 e2e/k6/prepare.sh && set -a && . e2e/k6/.k6.env && set +a && k6 run e2e/k6/perf.js   # RNF-10 (semeie antes com 1000 contratos)
 ```
 
@@ -117,7 +117,7 @@ A suíte troca a senha inicial do administrador por uma senha efêmera derivada 
 | `fluxo.api.spec.ts` | contrato → aprovação → baixa → repasse; CA-01 a CA-07 (parcial), matriz de papéis e concorrência |
 | `sessao.ui.spec.ts` | exibição do login em rotas protegidas, entrada e CA-10 |
 | `rfweb.ui.spec.ts` | RF-WEB-03/04/05/06/07/10/11: listagens, filtros, paginação, validação junto ao campo, transições do contrato, baixa e repasse, despesas, confirmações e consulta do cliente |
-| `backup-test.sh` | CA-13 e RN05 sobre o dump restaurado |
+| `backup-test.sh` | CA-13 e RN05 (`invariants.sql`) sobre o snapshot restaurado |
 | `k6/perf.js` | RNF-10: p95 de listagens 800 ms, comandos 1 s e relatórios 2 s com massa de 1.000/12.000/5.000 |
 
 ## CI e releases

@@ -14,4 +14,20 @@ put app.auth.jwt-secret "$(openssl rand -base64 48 | tr -d '\n')"
 put app.bootstrap.admin.email "${ADMIN_EMAIL:-admin-$(openssl rand -hex 4)@cooperativa.local}"
 put app.bootstrap.admin.password "${ADMIN_PASSWORD:-$(rnd 24 20)A1}"
 put grafana.admin.password "$(rnd 18 16)"
+put backup.passphrase "$(openssl rand -base64 48 | tr -d '\n')"
+pg_service="[backup]
+host=db
+port=5432
+dbname=$(db_name)
+user=$(cat secrets/spring.datasource.username)
+password=$(cat secrets/spring.datasource.password)
+
+[restore]
+host=db-restore
+port=5432
+dbname=restore
+user=postgres
+password=restore
+"
+put pg_service.conf "$pg_service"
 echo "Administrador inicial: $(cat secrets/app.bootstrap.admin.email) (a senha está em secrets/app.bootstrap.admin.password; troca obrigatória no 1º acesso)"

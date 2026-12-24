@@ -7,6 +7,8 @@ rules:
   braces: { max-spaces-inside: 1 }
   brackets: { max-spaces-inside: 1 }
   indentation: { indent-sequences: consistent }
+# backup/profiles.yaml é template Go do resticprofile (diretivas fora da sintaxe YAML).
 ignore: |
   node_modules/
   .ci/
+  backup/profiles.yaml
