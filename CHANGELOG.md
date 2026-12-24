@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.5.1...v0.5.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **e2e:** eliminar credenciais fixas e alinhar versões ([#62](https://github.com/gcc188-cooperativa/gcc188-infra/issues/62)) ([babe94d](https://github.com/gcc188-cooperativa/gcc188-infra/commit/babe94d0f5c84e9ff10af30444bd947d5cc5619c))
+
 ## [0.5.1](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.5.0...v0.5.1) (2026-12-23)
 
 
