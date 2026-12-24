@@ -11,7 +11,7 @@ rnd() { openssl rand -base64 "$1" | tr -d '\n=/+' | cut -c1-"$2"; }
 put spring.datasource.username "cooperativa"
 put spring.datasource.password "$(rnd 33 32)"
 put app.auth.jwt-secret "$(openssl rand -base64 48 | tr -d '\n')"
-put app.bootstrap.admin.email "${ADMIN_EMAIL:-admin@cooperativa.local}"
+put app.bootstrap.admin.email "${ADMIN_EMAIL:-admin-$(openssl rand -hex 4)@cooperativa.local}"
 put app.bootstrap.admin.password "${ADMIN_PASSWORD:-$(rnd 24 20)A1}"
 put grafana.admin.password "$(rnd 18 16)"
 echo "Administrador inicial: $(cat secrets/app.bootstrap.admin.email) (a senha está em secrets/app.bootstrap.admin.password; troca obrigatória no 1º acesso)"

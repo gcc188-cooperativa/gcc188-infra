@@ -27,9 +27,12 @@ jobs:
         run: |
           email="e2e-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}@cooperativa.local"
           senha="$(openssl rand -base64 32 | tr -d '\n=/+' | cut -c1-24)A1"
+          senha_final="$(openssl rand -base64 32 | tr -d '\n=/+' | cut -c1-24)A1"
           echo "::add-mask::${senha}"
+          echo "::add-mask::${senha_final}"
           echo "E2E_ADMIN_EMAIL=${email}" >> "$GITHUB_ENV"
           echo "E2E_ADMIN_PASSWORD=${senha}" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_FINAL_PASSWORD=${senha_final}" >> "$GITHUB_ENV"
           sed -i "s/^GHCR_OWNER=.*/GHCR_OWNER=${GITHUB_REPOSITORY_OWNER,,}/" .env.example
           ADMIN_EMAIL="$email" ADMIN_PASSWORD="$senha" scripts/init-env.sh
           scripts/up.sh ci

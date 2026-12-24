@@ -7,7 +7,8 @@ import {
   cnpjValido,
   cpfValido,
   ADMIN_EMAIL,
-  SENHA,
+  ADMIN_FINAL_PASSWORD,
+  senhaTemporaria,
 } from './api';
 
 // Testes de caixa-preta dos requisitos RF-WEB-03, 04, 05, 06, 07, 10 e 11.
@@ -37,11 +38,11 @@ let fixturesP: Promise<Fixtures> | undefined;
 function fixtures(): Promise<Fixtures> {
   return (fixturesP ??= (async () => {
     const adm = await getAdm();
-    const { cooperado, email: emailMot } = await criarCooperado(adm);
-    const { cliente, email: emailCli } = await criarCliente(adm);
-    const mot = await Sessao.entrar(emailMot, 'senha-temporaria-e2e');
+    const { cooperado, email: emailMot, senha: senhaMot } = await criarCooperado(adm);
+    const { cliente, email: emailCli, senha: senhaCli } = await criarCliente(adm);
+    const mot = await Sessao.entrar(emailMot, senhaMot);
     // Conclui a troca obrigatória para que o login pela interface use a senha final.
-    await Sessao.entrar(emailCli, 'senha-temporaria-e2e');
+    await Sessao.entrar(emailCli, senhaCli);
     return { adm, mot, cooperado, emailMot, cliente, emailCli };
   })());
 }
@@ -86,17 +87,18 @@ async function criarContrato(opts: {
 /** Cria um usuário com e-mail conhecido e devolve a sessão já com a senha final. */
 async function criarUsuarioComSenha(papel: 'FINANCEIRO' | 'ADMINISTRADOR', email: string) {
   const adm = await getAdm();
+  const senha = senhaTemporaria();
   const r = await adm.enviar('post', '/usuarios', {
     nome: `E2E ${papel} ${uid()}`,
     email,
-    senha: 'senha-temporaria-e2e',
+    senha,
     papel,
   });
   expect(r.status(), await r.text()).toBe(201);
-  return Sessao.entrar(email, 'senha-temporaria-e2e');
+  return Sessao.entrar(email, senha);
 }
 
-async function entrar(page: Page, email: string, senha = SENHA) {
+async function entrar(page: Page, email: string, senha = ADMIN_FINAL_PASSWORD) {
   await page.goto('/login');
   await page.getByLabel(/e-mail/i).fill(email);
   await page.getByLabel(/senha/i).fill(senha);
@@ -265,12 +267,13 @@ test('RF-WEB-03: cooperados, clientes e usuários filtram por nome e papel', asy
   const run = uid();
   const nomeCoop = `E2E Coop ${run}`;
   const emailCoop = `coop-${run}@e2e.local`;
+  const senha = senhaTemporaria();
   const coop = await adm.enviar('post', '/cooperados', {
     matricula: `E2E-${run}`.slice(0, 20),
     nome: nomeCoop,
     cpf: cpfValido(Math.floor(Math.random() * 1e9).toString().padStart(9, '0')),
     data_ingresso: '2024-01-01',
-    usuario: { email: emailCoop, senha: 'senha-temporaria-e2e' },
+    usuario: { email: emailCoop, senha },
   });
   expect(coop.status(), await coop.text()).toBe(201);
 
@@ -278,7 +281,7 @@ test('RF-WEB-03: cooperados, clientes e usuários filtram por nome e papel', asy
   const cli = await adm.enviar('post', '/clientes', {
     nome: nomeCli,
     documento: cnpjValido(),
-    usuario: { email: `cli-${run}@e2e.local`, senha: 'senha-temporaria-e2e' },
+    usuario: { email: `cli-${run}@e2e.local`, senha },
   });
   expect(cli.status(), await cli.text()).toBe(201);
 
@@ -286,7 +289,7 @@ test('RF-WEB-03: cooperados, clientes e usuários filtram por nome e papel', asy
   const usuario = await adm.enviar('post', '/usuarios', {
     nome: `E2E Fin ${run}`,
     email: emailUsuario,
-    senha: 'senha-temporaria-e2e',
+    senha,
     papel: 'FINANCEIRO',
   });
   expect(usuario.status(), await usuario.text()).toBe(201);
@@ -389,10 +392,11 @@ test('RF-WEB-04: erro da API (CA-09) aparece junto ao campo do contrato', async 
 test('RF-WEB-04: conflito de e-mail no cadastro aparece junto ao campo', async ({ page }) => {
   const adm = await getAdm();
   const email = `dup-${uid()}@e2e.local`;
+  const senha = senhaTemporaria();
   const r = await adm.enviar('post', '/usuarios', {
     nome: 'Duplicado',
     email,
-    senha: 'senha-temporaria-e2e',
+    senha,
     papel: 'FINANCEIRO',
   });
   expect(r.status(), await r.text()).toBe(201);
@@ -402,7 +406,7 @@ test('RF-WEB-04: conflito de e-mail no cadastro aparece junto ao campo', async (
   await page.getByLabel('Nome', { exact: true }).fill('Duplicado');
   await page.getByLabel('E-mail', { exact: true }).fill(email);
   await page.getByLabel('Papel', { exact: true }).selectOption('FINANCEIRO');
-  await page.getByLabel('Senha temporária').fill('senha-temporaria-e2e');
+  await page.getByLabel('Senha temporária').fill(senha);
   await page.getByRole('button', { name: 'Salvar cadastro' }).click();
 
   const campo = page.locator('.fd').filter({ has: page.getByLabel('E-mail', { exact: true }) });

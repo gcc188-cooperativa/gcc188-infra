@@ -109,7 +109,7 @@ e2e/backup-test.sh dev                      # CA-13: semeia, faz backup, restaur
 e2e/k6/prepare.sh && set -a && . e2e/k6/.k6.env && set +a && k6 run e2e/k6/perf.js   # RNF-10 (semeie antes com 1000 contratos)
 ```
 
-A suíte promove a senha do administrador para `senha-forte-e2e-2026` no primeiro uso; `E2E_ADMIN_PASSWORD` continua sendo a senha inicial do bootstrap.
+A suíte troca a senha inicial do administrador por uma senha efêmera derivada da senha de bootstrap (ou definida em `E2E_ADMIN_FINAL_PASSWORD` pelo ambiente); `E2E_ADMIN_PASSWORD` continua sendo a senha inicial do bootstrap. `e2e/k6/prepare.sh` gera senhas aleatórias e as guarda apenas em `e2e/k6/.k6.env` (`0600`), reutilizando-as nas execuções seguintes.
 
 | Teste | Cobre |
 | --- | --- |

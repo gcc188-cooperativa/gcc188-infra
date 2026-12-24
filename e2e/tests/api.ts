@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { request, expect, type APIRequestContext } from '@playwright/test';
 
@@ -14,11 +15,17 @@ function segredo(nome: string): string {
 }
 
 export const BASE = process.env.E2E_BASE_URL ?? 'https://localhost:8443';
-export const ADMIN_EMAIL =
-  process.env.E2E_ADMIN_EMAIL || segredo('app.bootstrap.admin.email') || 'admin@cooperativa.local';
+export const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || segredo('app.bootstrap.admin.email');
 export const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || segredo('app.bootstrap.admin.password');
-export const SENHA = 'senha-forte-e2e-2026';
+// Senha final efêmera: usa a fornecida pelo ambiente ou deriva da senha inicial do bootstrap.
+export const ADMIN_FINAL_PASSWORD =
+  process.env.E2E_ADMIN_FINAL_PASSWORD ||
+  (ADMIN_PASSWORD
+    ? createHash('sha256').update(`${ADMIN_PASSWORD}:e2e-admin-final`).digest('base64url')
+    : '');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+/** Senha temporária aleatória para usuários criados pelos testes. */
+export const senhaTemporaria = () => `${randomBytes(18).toString('base64url')}A1`;
 
 /** Sessão HTTP com cookies e proteção CSRF (X-XSRF-TOKEN lido do cookie XSRF-TOKEN). */
 export class Sessao {
@@ -42,7 +49,7 @@ export class Sessao {
     return r.json();
   }
   /** Entra; se a troca de senha for obrigatória (CA-15), troca e entra de novo. */
-  static async entrar(email: string, senhaInicial: string, senhaFinal = SENHA) {
+  static async entrar(email: string, senhaInicial: string, senhaFinal = ADMIN_FINAL_PASSWORD) {
     let s = await Sessao.nova();
     let r = await s.login(email, senhaInicial);
     expect(r.status(), await r.text()).toBe(200);
@@ -58,11 +65,13 @@ export class Sessao {
 }
 
 export async function admin() {
-  if (!ADMIN_PASSWORD) throw new Error('Defina E2E_ADMIN_PASSWORD ou crie secrets/app.bootstrap.admin.password');
-  // Regime normal: a senha já foi trocada para SENHA. Tenta-a primeiro para não acumular falhas de login
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD || !ADMIN_FINAL_PASSWORD) {
+    throw new Error('Defina E2E_ADMIN_EMAIL/E2E_ADMIN_PASSWORD (ou crie secrets/app.bootstrap.admin.email e .password)');
+  }
+  // Regime normal: a senha já foi trocada para ADMIN_FINAL_PASSWORD. Tenta-a primeiro para não acumular falhas de login
   // (5 falhas bloqueiam a conta por 15 min); só no primeiro uso cai para a senha inicial.
   const s = await Sessao.nova();
-  const r = await s.login(ADMIN_EMAIL, SENHA);
+  const r = await s.login(ADMIN_EMAIL, ADMIN_FINAL_PASSWORD);
   if (r.status() === 200) return s;
   await s.ctx.dispose();
 
@@ -72,42 +81,45 @@ export async function admin() {
   const entrada = await inicial.login(ADMIN_EMAIL, ADMIN_PASSWORD);
   expect(entrada.status(), await entrada.text()).toBe(200);
   const troca = await inicial.enviar('post', '/auth/alterar-senha', {
-    senha_atual: ADMIN_PASSWORD, nova_senha: SENHA,
+    senha_atual: ADMIN_PASSWORD, nova_senha: ADMIN_FINAL_PASSWORD,
   });
   expect(troca.status(), await troca.text()).toBe(204);
   await inicial.ctx.dispose();
 
   const final = await Sessao.nova();
-  const reentrada = await final.login(ADMIN_EMAIL, SENHA);
+  const reentrada = await final.login(ADMIN_EMAIL, ADMIN_FINAL_PASSWORD);
   expect(reentrada.status(), await reentrada.text()).toBe(200);
   return final;
 }
 
 export async function criarUsuario(adm: Sessao, papel: 'FINANCEIRO') {
   const email = `${papel.toLowerCase()}-${uid()}@e2e.local`;
-  const r = await adm.enviar('post', '/usuarios', { nome: `E2E ${papel}`, email, senha: 'senha-temporaria-e2e', papel });
+  const senha = senhaTemporaria();
+  const r = await adm.enviar('post', '/usuarios', { nome: `E2E ${papel}`, email, senha, papel });
   expect(r.status(), await r.text()).toBe(201);
-  return Sessao.entrar(email, 'senha-temporaria-e2e');
+  return Sessao.entrar(email, senha);
 }
 
 export async function criarCooperado(adm: Sessao) {
   const n = Math.floor(Math.random() * 1e9).toString().padStart(9, '0');
   const email = `mot-${uid()}@e2e.local`;
+  const senha = senhaTemporaria();
   const r = await adm.enviar('post', '/cooperados', {
     matricula: `E2E-${uid()}`.slice(0, 20), nome: 'Motorista E2E', cpf: cpfValido(n), data_ingresso: '2024-01-01',
-    usuario: { email, senha: 'senha-temporaria-e2e' },
+    usuario: { email, senha },
   });
   expect(r.status(), await r.text()).toBe(201);
-  return { cooperado: await r.json(), email };
+  return { cooperado: await r.json(), email, senha };
 }
 
 export async function criarCliente(adm: Sessao) {
   const email = `cli-${uid()}@e2e.local`;
+  const senha = senhaTemporaria();
   const r = await adm.enviar('post', '/clientes', {
-    nome: 'Cliente E2E', documento: cnpjValido(), usuario: { email, senha: 'senha-temporaria-e2e' },
+    nome: 'Cliente E2E', documento: cnpjValido(), usuario: { email, senha },
   });
   expect(r.status(), await r.text()).toBe(201);
-  return { cliente: await r.json(), email };
+  return { cliente: await r.json(), email, senha };
 }
 
 function dv(base: number[], pesos: number[]) { const s = base.reduce((a, d, i) => a + d * pesos[i], 0) % 11; return s < 2 ? 0 : 11 - s; }

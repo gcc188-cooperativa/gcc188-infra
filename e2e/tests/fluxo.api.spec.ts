@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
-import { Sessao, admin, criarUsuario, criarCooperado, criarCliente, SENHA } from './api';
+import { Sessao, admin, criarUsuario, criarCooperado, criarCliente } from './api';
 
 // Fluxo principal pelo sistema integrado (proxy → backend → banco): cadastro, contrato, aprovação,
 // baixa e repasse, com checagem de papel e de escopo (CA-01, CA-03, CA-04, CA-05).
 test('fluxo completo: do contrato ao repasse', async () => {
   const adm = await admin();
   const fin = await criarUsuario(adm, 'FINANCEIRO');
-  const { cooperado, email: emailMot } = await criarCooperado(adm);
+  const { cooperado, email: emailMot, senha: senhaMot } = await criarCooperado(adm);
   const { cliente } = await criarCliente(adm);
-  const mot = await Sessao.entrar(emailMot, 'senha-temporaria-e2e');
+  const mot = await Sessao.entrar(emailMot, senhaMot);
 
   // Motorista elabora e submete (RN12)
   const novo = await mot.enviar('post', '/contratos', {
@@ -52,7 +52,7 @@ test('fluxo completo: do contrato ao repasse', async () => {
 
   // CA-04: outro motorista não enxerga o contrato (404)
   const outro = await criarCooperado(adm);
-  const motB = await Sessao.entrar(outro.email, 'senha-temporaria-e2e');
+  const motB = await Sessao.entrar(outro.email, outro.senha);
   expect((await motB.get(`/contratos/${contrato.id}`)).status()).toBe(404);
 
   // Concorrência otimista: PUT com versão antiga → 409 (D13) — contrato ATIVO não é editável (RN12)
@@ -68,9 +68,9 @@ test('fluxo completo: do contrato ao repasse', async () => {
 
 test('CA-02: taxa fixa maior que a parcela responde 422 com o campo taxa_valor', async () => {
   const adm = await admin();
-  const { cooperado, email } = await criarCooperado(adm);
+  const { cooperado, email, senha } = await criarCooperado(adm);
   const { cliente } = await criarCliente(adm);
-  const mot = await Sessao.entrar(email, 'senha-temporaria-e2e');
+  const mot = await Sessao.entrar(email, senha);
   const c = await mot.enviar('post', '/contratos', {
     cooperado_id: cooperado.id, cliente_id: cliente.id, descricao: 'Taxa alta', valor_total: 1200, modalidade: 'MENSAL',
     num_parcelas: 3, dia_vencimento: 5, data_inicio: '2026-12-01', taxa_tipo: 'FIXO', taxa_valor: 500,
@@ -91,5 +91,3 @@ test('CA-06: despesa da cooperativa com cooperado_id responde 422', async () => 
   });
   expect(r.status()).toBe(422);
 });
-
-test.afterAll(() => { void SENHA; });
