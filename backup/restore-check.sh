@@ -3,7 +3,7 @@
 set -eu
 dump=$(mktemp)
 trap 'rm -f "$dump"' EXIT
-resticprofile --quiet --name db dump latest /cooperativa.dump > "$dump"
+resticprofile --config /etc/resticprofile/profiles.yaml --quiet --name db dump latest /cooperativa.dump > "$dump"
 pg_restore --no-owner --exit-on-error --dbname=service=restore "$dump"
 psql --quiet service=restore --set=ON_ERROR_STOP=1 --file=/etc/resticprofile/invariants.sql
 echo "RESTAURAÇÃO VÁLIDA"

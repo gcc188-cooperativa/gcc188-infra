@@ -8,7 +8,8 @@ FROM docker.io/creativeprojects/resticprofile:${RESTICPROFILE_VERSION} AS restic
 FROM postgres:${POSTGRES_MAJOR}-alpine
 # tzdata: agenda em America/Sao_Paulo; rclone: repositório remoto do restic; supercronic: executa a agenda gerada
 RUN apk add --no-cache tzdata rclone supercronic \
- && mkdir -p /backups /resticprofile && chown postgres:postgres /backups /resticprofile
+ && mkdir -p /backups /resticprofile /etc/resticprofile \
+ && chmod 0755 /etc/resticprofile && chown postgres:postgres /backups /resticprofile
 COPY --from=restic /usr/bin/restic /usr/bin/restic
 COPY --from=resticprofile /usr/bin/resticprofile /usr/bin/resticprofile
 COPY --chmod=0644 profiles.yaml invariants.sql /etc/resticprofile/
