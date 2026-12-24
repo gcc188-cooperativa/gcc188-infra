@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { admin, ADMIN_EMAIL, SENHA } from './api';
+import { admin, ADMIN_EMAIL, ADMIN_FINAL_PASSWORD } from './api';
 
 // Testes de interface. Os seletores seguem o contrato com o front (README): rótulos "E-mail" e "Senha",
 // botão "Entrar". Ajuste-os se o front adotar outros textos.
@@ -14,7 +14,7 @@ test.describe('Interface', () => {
     await admin(); // garante a senha final do administrador (troca no primeiro acesso)
     await page.goto('/login');
     await page.getByLabel(/e-mail/i).fill(ADMIN_EMAIL);
-    await page.getByLabel(/senha/i).fill(SENHA);
+    await page.getByLabel(/senha/i).fill(ADMIN_FINAL_PASSWORD);
     await page.getByRole('button', { name: /entrar/i }).click();
     await expect(page).not.toHaveURL(/login/);
     await expect(page.getByRole('link', { name: /usuários/i })).toBeVisible();
@@ -24,7 +24,7 @@ test.describe('Interface', () => {
     await admin();
     await page.goto('/login');
     await page.getByLabel(/e-mail/i).fill(ADMIN_EMAIL);
-    await page.getByLabel(/senha/i).fill(SENHA);
+    await page.getByLabel(/senha/i).fill(ADMIN_FINAL_PASSWORD);
     await page.getByRole('button', { name: /entrar/i }).click();
     await expect(page).not.toHaveURL(/login/);
     await context.clearCookies({ name: 'ACCESS_TOKEN' });

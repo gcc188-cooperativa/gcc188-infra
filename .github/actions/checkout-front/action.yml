@@ -20,7 +20,7 @@ runs:
           exit 1
         fi
         echo "ref=$ref" >> "$GITHUB_OUTPUT"
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         repository: gcc188-cooperativa/gcc188-front
         ref: ${{ steps.ref.outputs.ref }}

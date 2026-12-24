@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { Sessao, admin, ADMIN_EMAIL } from './api';
+import { Sessao, admin, ADMIN_EMAIL, senhaTemporaria } from './api';
 
 test.describe('Autenticação, CSRF e cabeçalhos', () => {
   test('CA-11: POST sem X-XSRF-TOKEN responde 403 e nada é alterado', async () => {
     const adm = await admin();
-    const r = await adm.ctx.post('/api/v1/usuarios', { data: { nome: 'X', email: 'x@e2e.local', senha: 'senha-temporaria-e2e', papel: 'FINANCEIRO' } });
+    const r = await adm.ctx.post('/api/v1/usuarios', { data: { nome: 'X', email: 'x@e2e.local', senha: senhaTemporaria(), papel: 'FINANCEIRO' } });
     expect(r.status()).toBe(403);
     const lista = await adm.json(await adm.get('/usuarios?size=100'));
     expect(lista.content.some((u: any) => u.email === 'x@e2e.local')).toBe(false);
@@ -57,10 +57,11 @@ test.describe('Autenticação, CSRF e cabeçalhos', () => {
   test('CA-15: usuário com troca de senha pendente só acessa troca de senha e logout', async () => {
     const adm = await admin();
     const email = `pendente-${Date.now()}@e2e.local`;
-    const c = await adm.enviar('post', '/usuarios', { nome: 'Pendente', email, senha: 'senha-temporaria-e2e', papel: 'FINANCEIRO' });
-    expect(c.status()).toBe(201);
+    const senha = senhaTemporaria();
+    const c = await adm.enviar('post', '/usuarios', { nome: 'Pendente', email, senha, papel: 'FINANCEIRO' });
+    expect(c.status(), await c.text()).toBe(201);
     const s = await Sessao.nova();
-    expect((await s.login(email, 'senha-temporaria-e2e')).status()).toBe(200);
+    expect((await s.login(email, senha)).status()).toBe(200);
     const r = await s.get('/contratos');
     expect(r.status()).toBe(403);
   });
