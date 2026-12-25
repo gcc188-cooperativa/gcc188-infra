@@ -86,7 +86,7 @@ docs/runbook.md         # operação: subir, atualizar, restaurar, rotacionar se
 | TLS (D29) | dev: mkcert ou autoassinado; prod: ACME automático do Caddy (`caddy_data` persistente); HSTS só em prod; proxy → apps em HTTP na rede privada; `sslmode` na URL JDBC |
 | Cabeçalhos e Actuator | HSTS, CSP (`frame-ancestors 'none'`), `nosniff`, `Referrer-Policy`; Actuator fora do proxy |
 | Endurecimento | `cap_drop: ALL`, `no-new-privileges`, `read_only`, rede `internal: true`, limites de CPU/memória (RNF-10) e logs rotacionados (`local`, 20 MB × 5) |
-| Segredos (D31) | arquivos em `secrets/` montados em `/run/secrets/` e lidos por `configtree` ou pelos serviços (`pg_service.conf`, `backup.passphrase`); nada no Git |
+| Segredos (D31) | arquivos em `secrets/` (diretório `0700`, arquivos `0444` para leitura pelo contêiner) montados em `/run/secrets/` e lidos por `configtree` ou pelos serviços (`pg_service.conf`, `backup.passphrase`); nada no Git. Em execução a passphrase do restic fica em `secrets/backup.passphrase` no host, não nos repositórios; uma cópia de recuperação é mantida fora do host, em local de acesso restrito |
 | Backup (D37) | `pg_dump -Fc` diário às `BACKUP_HOUR` (02:00, `America/Sao_Paulo`) para repositório restic criptografado; retenção 7 diários, 4 semanais, 6 mensais; cópia externa opcional (`BACKUP_REMOTE`); `restore-check` restaura o último snapshot em banco descartável e valida RN05 (`invariants.sql`) |
 | Nuvem (D27) | perfil `local-db` desligável + `sslmode=verify-full`; imagens OCI sem estado (ver runbook) |
 
