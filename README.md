@@ -107,7 +107,7 @@ scripts/up.sh dev
 cd e2e && npm ci && npx playwright install chromium
 E2E_ADMIN_EMAIL="$(cat ../secrets/app.bootstrap.admin.email)" \
 E2E_ADMIN_PASSWORD="$(cat ../secrets/app.bootstrap.admin.password)" npx playwright test   # projetos: api, ui
-e2e/backup-test.sh dev                      # CA-13: semeia, faz backup, restaura último snapshot em banco descartável e valida RN05
+e2e/backup-test.sh dev                      # CA-13: semeia, faz backup, restaura, compara origem x restaurado e testa BACKUP_REMOTE (rclone local) em /backups/remote-test
 e2e/k6/prepare.sh && set -a && . e2e/k6/.k6.env && set +a && k6 run e2e/k6/perf.js   # RNF-10 (semeie antes com 1000 contratos)
 ```
 
@@ -119,7 +119,7 @@ A suíte troca a senha inicial do administrador por uma senha efêmera derivada 
 | `fluxo.api.spec.ts` | contrato → aprovação → baixa → repasse; CA-01 a CA-07 (parcial), matriz de papéis e concorrência |
 | `sessao.ui.spec.ts` | exibição do login em rotas protegidas, entrada e CA-10 |
 | `rfweb.ui.spec.ts` | RF-WEB-03/04/05/06/07/10/11: listagens, filtros, paginação, validação junto ao campo, transições do contrato, baixa e repasse, despesas, confirmações e consulta do cliente |
-| `backup-test.sh` | CA-13 e RN05 (`invariants.sql`) sobre o snapshot restaurado |
+| `backup-test.sh` | CA-13: compara contagens/somas entre origem e restauração, valida RN05 (`invariants.sql`), cópia externa via `BACKUP_REMOTE` (rclone local em `/backups/remote-test`), retenção remota, agenda condicional e restauração do repositório secundário; sem rede externa, o diretório de teste é removido por `trap` |
 | `k6/perf.js` | RNF-10: p95 de listagens 800 ms, comandos 1 s e relatórios 2 s com massa de 1.000/12.000/5.000 |
 
 ## CI e releases

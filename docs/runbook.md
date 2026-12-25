@@ -26,13 +26,17 @@ Todos os comandos partem da raiz do repositório. `COMPOSE` abaixo equivale a
 - **Cópia externa (obrigatória em produção; LGPD):** os dumps contêm CPF, CNPJ, e-mail e telefone. Defina `BACKUP_REMOTE` (ex.: `rclone:meu-remote:cooperativa` ou `s3:s3.amazonaws.com/meu-bucket/cooperativa`) e forneça as credenciais do backend escolhido ao serviço `backup` (ex.: `RCLONE_CONFIG_*` ou `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`). Em execução, a passphrase fica no host em `secrets/backup.passphrase`, montada em `/run/secrets/backup.passphrase`; ela não é armazenada dentro do repositório local nem da cópia externa. Mantenha uma cópia de recuperação fora do host, em local de acesso restrito: sem a passphrase, nenhum snapshot pode ser aberto. A cópia é criptografada nativamente pelo restic e agendada às 02:30; a retenção remota (7/4/6) roda às 03:00.
 - **Restaurar de verdade (desastre):**
   1. `docker compose ... stop backend`.
-  2. Extraia o último dump do repositório restic (ou copie do remoto para `/backups/repo` e use `resticprofile --name db dump latest /cooperativa.dump`):
-     `docker compose ... run --rm --no-deps --entrypoint sh backup -c 'resticprofile --quiet --name db dump latest /cooperativa.dump' > backup.dump`
+  2. Extraia o último dump do repositório local:
+     `docker compose ... run --rm --no-deps --entrypoint sh backup -c 'resticprofile --config /etc/resticprofile/profiles.yaml --quiet --name db dump latest /cooperativa.dump' > backup.dump`
+     Para restaurar do repositório externo (`BACKUP_REMOTE` e credenciais do backend fornecidas ao serviço `backup`), extraia direto do secundário:
+     `docker compose ... run --rm --no-deps --entrypoint sh backup -c 'restic -r "$BACKUP_REMOTE" -p /run/secrets/backup.passphrase --cache-dir /backups/cache dump latest /cooperativa.dump' > backup.dump`
+     (ou copie o snapshot do remoto para `/backups/repo` e use o `resticprofile --name db`).
   3. Restaure em um banco vazio:
      `docker compose ... exec -T db sh -c 'dropdb -U "$(cat /run/secrets/spring.datasource.username)" cooperativa && createdb -U "$(cat /run/secrets/spring.datasource.username)" cooperativa'`
      `docker compose ... exec -T db pg_restore -U "$(cat /run/secrets/spring.datasource.username)" -d cooperativa --no-owner < backup.dump`
   4. `docker compose ... start backend` e valide por `GET /api/v1/auth/me` e consulta de um contrato.
   5. Recuperação em ponto no tempo (WAL) é evolução prevista para a nuvem.
+- **Teste automatizado e isolado:** `e2e/backup-test.sh` valida os cenários sem e com `BACKUP_REMOTE` (repositório secundário local em `/backups/remote-test` via backend `local` do rclone, sem rede nem credenciais externas), a agenda gerada e a restauração a partir do secundário; o diretório temporário é removido pelo `trap`. Para não tocar no ambiente `cooperativa`, use um projeto Compose isolado (com as portas 8443/5432 livres): `COMPOSE_PROJECT_NAME=cooperativa-teste scripts/up.sh dev`, `COMPOSE_PROJECT_NAME=cooperativa-teste e2e/backup-test.sh dev` e, ao final, `COMPOSE_PROJECT_NAME=cooperativa-teste scripts/reset-dev.sh --yes` (apaga somente contêineres e volumes desse projeto).
 
 ## 4. Segredos
 
