@@ -90,6 +90,8 @@ docs/runbook.md         # operação: subir, atualizar, restaurar, rotacionar se
 | Backup (D37) | `pg_dump -Fc` diário às `BACKUP_HOUR` (02:00, `America/Sao_Paulo`) para repositório restic criptografado; retenção 7 diários, 4 semanais, 6 mensais; cópia externa opcional (`BACKUP_REMOTE`); `restore-check` restaura o último snapshot em banco descartável e valida RN05 (`invariants.sql`) |
 | Nuvem (D27) | perfil `local-db` desligável + `sslmode=verify-full`; imagens OCI sem estado (ver runbook) |
 
+A imagem `backup/` fixa `restic` e `resticprofile` por tag literal no `FROM` (`0.18.1` e `0.33.1`), formato que o Dependabot (`docker`, diretório `/backup`) pode atualizar por PR, e recebe `POSTGRES_MAJOR` de `versions.env` como argumento de build. `rclone` e `supercronic` são instalados via `apk add` sem versão fixa: o Alpine pode retirar versões antigas e quebrar um `apk add` fixado; não se usa digest, pois o restante do projeto fixa versões por tag. Todo PR que altera `backup/**` executa o teste de backup do CI, inclusive os abertos pelo Dependabot.
+
 ## Contrato esperado das imagens
 
 Pontos que precisam ser cumpridos por `gcc188-backend` e `gcc188-front`:

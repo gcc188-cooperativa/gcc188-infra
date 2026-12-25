@@ -1,9 +1,7 @@
 ARG POSTGRES_MAJOR=18
-ARG RESTIC_VERSION=0.18.1
-ARG RESTICPROFILE_VERSION=0.33.1
 
-FROM docker.io/restic/restic:${RESTIC_VERSION} AS restic
-FROM docker.io/creativeprojects/resticprofile:${RESTICPROFILE_VERSION} AS resticprofile
+FROM docker.io/restic/restic:0.18.1 AS restic
+FROM docker.io/creativeprojects/resticprofile:0.33.1 AS resticprofile
 
 FROM postgres:${POSTGRES_MAJOR}-alpine
 # tzdata: agenda em America/Sao_Paulo; rclone: repositório remoto do restic; supercronic: executa a agenda gerada
