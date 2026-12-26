@@ -98,7 +98,7 @@ Pontos que precisam ser cumpridos por `gcc188-backend` e `gcc188-front`:
 
 - **Backend:** portas 8080 (API) e 8081 (Actuator); imagem com `BP_HEALTH_CHECKER_ENABLED=true` (binário `thc`, usado no healthcheck via `THC_PORT`/`THC_PATH`); lê secrets de `/run/secrets/` por `spring.config.import=optional:configtree:/run/secrets/` (`spring.datasource.username`, `spring.datasource.password`, `app.auth.jwt-secret`, `app.bootstrap.admin.email`, `app.bootstrap.admin.password`); variáveis `SPRING_DATASOURCE_URL`, `APP_AUTH_COOKIE_SECURE` e `APP_TIMEZONE`; sistema de arquivos somente leitura (usa `/tmp`); aplica Flyway no boot; logs JSON na saída padrão.
 - **Front:** Nginx sem privilégios na **8080** servindo estáticos, `GET /healthz` e fallback para `index.html`; compatível com `read_only` + `/tmp` gravável.
-- **UI sob teste (Playwright):** campos rotulados "E-mail" e "Senha", botão "Entrar", rota `/login` e link de menu "Usuários" para o administrador. Ajuste `e2e/tests/sessao.ui.spec.ts` e `e2e/tests/rfweb.ui.spec.ts` se o front mudar esses textos.
+- **UI sob teste (Playwright):** campos rotulados "E-mail" e "Senha", botão "Entrar", rota `/login` e link de menu "Usuários" para o administrador; barra superior com botão "Alternar tema claro/escuro" (refletido em `data-theme` no `<html>`) e botão "Menu do usuário <nome>" com itens "Mudar senha" e "Sair"; modal "Mudar senha" com campos "Senha atual", "Nova senha (mínimo de 12 caracteres)" e "Repita a nova senha", botões "Cancelar" e "Mudar senha" e aviso "Senha alterada." Ajuste `e2e/tests/sessao.ui.spec.ts` e `e2e/tests/rfweb.ui.spec.ts` se o front mudar esses textos.
 
 ## Testes
 
@@ -117,7 +117,7 @@ A suíte troca a senha inicial do administrador por uma senha efêmera derivada 
 | --- | --- |
 | `seguranca.api.spec.ts` | CA-11 (CSRF), CA-12 (reuso de refresh), CA-15, atributos dos cookies, 401 e mensagem única de login, cabeçalhos e Actuator não exposto |
 | `fluxo.api.spec.ts` | contrato → aprovação → baixa → repasse; CA-01 a CA-07 (parcial), matriz de papéis e concorrência |
-| `sessao.ui.spec.ts` | exibição do login em rotas protegidas, entrada e CA-10 |
+| `sessao.ui.spec.ts` | exibição do login em rotas protegidas, entrada, CA-10, menu do usuário, tema claro/escuro e troca de senha pelo modal |
 | `rfweb.ui.spec.ts` | RF-WEB-03/04/05/06/07/10/11: listagens, filtros, paginação, validação junto ao campo, transições do contrato, baixa e repasse, despesas, confirmações e consulta do cliente |
 | `backup-test.sh` | CA-13: compara contagens/somas entre origem e restauração, valida RN05 (`invariants.sql`), cópia externa via `BACKUP_REMOTE` (rclone local em `/backups/remote-test`), retenção remota, agenda condicional e restauração do repositório secundário; sem rede externa, o diretório de teste é removido por `trap` |
 | `k6/perf.js` | RNF-10: p95 de listagens 800 ms, comandos 1 s e relatórios 2 s com massa de 1.000/12.000/5.000 |
