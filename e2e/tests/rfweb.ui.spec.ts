@@ -98,16 +98,24 @@ async function criarUsuarioComSenha(papel: 'FINANCEIRO' | 'ADMINISTRADOR', email
   return Sessao.entrar(email, senha);
 }
 
+const menuUsuario = (page: Page) => page.getByRole('button', { name: /^Menu do usuário / });
+
 async function entrar(page: Page, email: string, senha = ADMIN_FINAL_PASSWORD) {
   await page.goto('/login');
   await page.getByLabel(/e-mail/i).fill(email);
   await page.getByLabel(/senha/i).fill(senha);
   await page.getByRole('button', { name: /^entrar$/i }).click();
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sair' }).or(menuUsuario(page))).toBeVisible();
 }
 
 async function sair(page: Page) {
-  await page.getByRole('button', { name: 'Sair' }).click();
+  const direto = page.getByRole('button', { name: 'Sair' });
+  if (await direto.isVisible().catch(() => false)) {
+    await direto.click();
+  } else {
+    await menuUsuario(page).click();
+    await page.getByRole('menuitem', { name: 'Sair' }).click();
+  }
   await expect(page.getByRole('button', { name: /^entrar$/i })).toBeVisible();
 }
 
