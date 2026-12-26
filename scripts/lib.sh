@@ -36,6 +36,40 @@ env_value() { # $1 = nome da variável em .env
   sed -n "s/^$1=//p" .env | tail -n 1
 }
 
+DEFAULT_GHCR_OWNER="gcc188-cooperativa"
+
+ghcr_owner() { # GHCR_OWNER do ambiente ou do .env (o ambiente tem precedência no Compose)
+  local owner="${GHCR_OWNER:-}"
+  if [ -z "$owner" ]; then
+    owner="$(env_value GHCR_OWNER)"
+  fi
+  printf '%s\n' "$owner"
+}
+
+ghcr_owner_ok() {
+  case "$(ghcr_owner)" in
+    ""|org) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+validate_ghcr_owner() {
+  local owner
+  owner="$(ghcr_owner)"
+  case "$owner" in
+    "")
+      echo "ERRO: GHCR_OWNER não definido em .env nem no ambiente." >&2
+      ;;
+    org)
+      echo "ERRO: GHCR_OWNER=org é o valor de exemplo antigo e não contém as imagens publicadas." >&2
+      ;;
+    *) return 0 ;;
+  esac
+  echo "Defina GHCR_OWNER=$DEFAULT_GHCR_OWNER em .env (ou exporte GHCR_OWNER):" >&2
+  echo "  sed -i 's/^GHCR_OWNER=.*/GHCR_OWNER=$DEFAULT_GHCR_OWNER/' .env" >&2
+  return 1
+}
+
 db_name() {
   local nome
   nome="$(env_value DB_NAME)"
