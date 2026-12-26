@@ -76,3 +76,4 @@ Todos os comandos partem da raiz do repositório. `COMPOSE` abaixo equivale a
 | Login retorna 401 repetidamente | conta bloqueada (5 falhas, 15 min) | aguarde ou redefina a senha como administrador |
 | `depends_on ... required` inválido | Compose antigo | atualize para Compose ≥ 2.20 (recomendado ≥ 2.24) |
 | Cookies não gravados em dev | `APP_AUTH_COOKIE_SECURE=true` sem TLS | acesse por `https://localhost:8443` |
+| `pull` retorna `403 Forbidden` no GHCR | `GHCR_OWNER` no `.env` é o exemplo antigo (`org`) ou o pacote é privado | use `GHCR_OWNER=gcc188-cooperativa` no `.env` (o `scripts/up.sh` valida antes do pull); se privado, `docker login ghcr.io`/`podman login ghcr.io` |

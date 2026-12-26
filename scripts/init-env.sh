@@ -3,6 +3,9 @@
 # Variáveis opcionais: ADMIN_EMAIL, ADMIN_PASSWORD (senha inicial do administrador; mínimo 12 caracteres).
 source "$(dirname "$0")/lib.sh"
 [ -f .env ] || { cp .env.example .env; echo "criado .env"; }
+if ! ghcr_owner_ok; then
+  echo "AVISO: GHCR_OWNER está vazio ou é o exemplo antigo 'org'; use GHCR_OWNER=$DEFAULT_GHCR_OWNER antes de scripts/up.sh." >&2
+fi
 umask 077; mkdir -p secrets; chmod 700 secrets
 # Compose (não-swarm) monta cada arquivo por bind: o usuário do contêiner precisa conseguir lê-lo.
 # A proteção vem do diretório secrets/ (0700, só o dono do host) — por isso os arquivos são 0444.

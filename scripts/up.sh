@@ -25,13 +25,20 @@ if [ ! -f .env ] || [ ! -d secrets ] || [ ! -f secrets/app.bootstrap.admin.email
 fi
 [ "$ENV" = prod ] || "$ROOT/scripts/mkcert.sh"
 
+if [ "$SOURCE" != true ]; then
+  validate_ghcr_owner
+fi
 compose_for "$ENV"
 
 if [ "$SOURCE" = true ]; then
   "$ROOT/scripts/build-source.sh"
   COMPOSE+=(-f compose.source.yaml)
 else
-  "${COMPOSE[@]}" pull --ignore-buildable
+  if ! "${COMPOSE[@]}" pull --ignore-buildable; then
+    echo "ERRO: não foi possível baixar as imagens de ghcr.io/$(ghcr_owner)/gcc188-{front,backend}." >&2
+    echo "Confira GHCR_OWNER (padrão: $DEFAULT_GHCR_OWNER), as tags em versions.env e a conectividade; para imagens privadas, use docker login ghcr.io ou podman login ghcr.io." >&2
+    exit 1
+  fi
 fi
 
 "${COMPOSE[@]}" up -d --build --wait --wait-timeout 300

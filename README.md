@@ -43,7 +43,7 @@ O `seed-dev.sh` recria a massa a partir de `e2e/seed.sql` (removendo antes apena
 
 `scripts/up.sh` detecta Docker ou Podman automaticamente. Sem Docker, instale o provider de Compose em `~/.docker/cli-plugins/docker-compose` (qualquer release v2 serve). Com Podman, `scripts/lib.sh` aplica `compose.local.yaml` (driver de log compatível, `oom_score_adj` e tmpfs de `/run/secrets`), usa o socket em `$XDG_RUNTIME_DIR/podman/podman.sock` (iniciando o serviço quando necessário) e ajusta rótulos SELinux dos diretórios montados.
 
-O caminho padrão não exige Java nem Node (RNF-15) e sobe as imagens públicas do GHCR fixadas em `versions.env`, sem token. Para imagens privadas, use `docker login ghcr.io` ou `podman login ghcr.io`. O CI baixa o fonte da tag `FRONT_VERSION` e constrói o front localmente (`compose.ci.yaml`) para validar o `Dockerfile`; exceto no `e2e-edge`, que usa as imagens `edge` publicadas.
+O caminho padrão não exige Java nem Node (RNF-15) e sobe as imagens públicas do GHCR fixadas em `versions.env`, sem token. O `scripts/up.sh` valida `GHCR_OWNER` antes do pull: um `.env` antigo com `GHCR_OWNER=org` falha com a correção sugerida. Para imagens privadas, use `docker login ghcr.io` ou `podman login ghcr.io`. O CI baixa o fonte da tag `FRONT_VERSION` e constrói o front localmente (`compose.ci.yaml`) para validar o `Dockerfile`; exceto no `e2e-edge`, que usa as imagens `edge` publicadas.
 
 ### Construir backend e front dos fontes (opcional)
 
