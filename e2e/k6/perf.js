@@ -46,7 +46,7 @@ export function leitura() {
     listagens.add(r.timings.duration);
     check(r, { [`GET ${url}`]: (x) => x.status === 200 });
   }
-  for (const url of ['/relatorios/resumo-financeiro?data_inicio=2026-01-01&data_fim=2026-12-31', '/relatorios/inadimplencia', '/painel/indicadores', '/despesas/totais']) {
+  for (const url of ['/relatorios/resumo-financeiro?data_inicio=2026-01-01&data_fim=2026-12-31', '/relatorios/inadimplencia?data_inicio=2026-01-01&data_fim=2026-12-31', '/painel/indicadores', '/despesas/totais']) {
     const r = http.get(`${BASE}/api/v1${url}`);
     relatorios.add(r.timings.duration);
     check(r, { [`GET ${url}`]: (x) => x.status === 200 });
