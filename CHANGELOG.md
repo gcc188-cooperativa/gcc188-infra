@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.6.0...v0.6.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **e2e:** enviar período na consulta de inadimplência (RF-REL-03) ([#74](https://github.com/gcc188-cooperativa/gcc188-infra/issues/74)) ([ba7e932](https://github.com/gcc188-cooperativa/gcc188-infra/commit/ba7e932a3b5b64ddd5de12b4fe95dbd8d9133d08))
+* **scripts:** validar GHCR_OWNER e orientar falha de pull (RNF-15) ([#72](https://github.com/gcc188-cooperativa/gcc188-infra/issues/72)) ([fb5be9f](https://github.com/gcc188-cooperativa/gcc188-infra/commit/fb5be9fac3031629567cda1220795dd61e9a1980))
+
 ## [0.6.0](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.5.2...v0.6.0) (2026-12-24)
 
 
