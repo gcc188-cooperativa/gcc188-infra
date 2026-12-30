@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.6.1...v0.6.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **backup:** atualizar resticprofile para 0.35.0 e validar dump ([#78](https://github.com/gcc188-cooperativa/gcc188-infra/issues/78)) ([b69b289](https://github.com/gcc188-cooperativa/gcc188-infra/commit/b69b2895e36e11b291e8b85388d3b80176442d6a))
+
 ## [0.6.1](https://github.com/gcc188-cooperativa/gcc188-infra/compare/v0.6.0...v0.6.1) (2026-12-27)
 
 
