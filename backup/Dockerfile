@@ -1,6 +1,6 @@
 ARG POSTGRES_MAJOR=18
 
-FROM docker.io/restic/restic:0.18.1 AS restic
+FROM docker.io/restic/restic:0.20.0 AS restic
 FROM docker.io/creativeprojects/resticprofile:0.33.1 AS resticprofile
 
 FROM postgres:${POSTGRES_MAJOR}-alpine
