@@ -52,6 +52,16 @@ grep -Eq '^soma:[0-9]+\|[0-9]+(\.[0-9]+)?$' "$TMP/origem.txt" || {
   exit 1
 }
 
+echo "== dump via resticprofile =="
+"${COMPOSE[@]}" run --rm --no-deps --entrypoint sh backup -c '
+  set -eu
+  dump=/tmp/backup.dump
+  resticprofile --config /etc/resticprofile/profiles.yaml --quiet --name db dump latest /cooperativa.dump > "$dump"
+  test -s "$dump"
+  pg_restore --list "$dump" >/dev/null
+  rm -f "$dump"
+'
+
 echo "== restauração em banco descartável =="
 "${COMPOSE[@]}" --profile tools rm -sf db-restore >/dev/null 2>&1 || true
 "${COMPOSE[@]}" --profile tools up -d --wait db-restore
